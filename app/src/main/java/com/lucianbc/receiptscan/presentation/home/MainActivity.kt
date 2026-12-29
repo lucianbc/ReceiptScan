@@ -7,14 +7,15 @@ import android.os.Bundle
 import androidx.fragment.app.Fragment
 import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.databinding.ActivityMainBinding
-import com.lucianbc.receiptscan.presentation.Event
 import com.lucianbc.receiptscan.presentation.CategoryFragment
 import com.lucianbc.receiptscan.presentation.CurrencyFragment
+import com.lucianbc.receiptscan.presentation.Event
 import com.lucianbc.receiptscan.presentation.home.exports.form.FormContainerFragment
 import com.lucianbc.receiptscan.presentation.scanner.ScannerActivity
 import dagger.android.support.DaggerAppCompatActivity
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
+import org.greenrobot.eventbus.ThreadMode
 import javax.inject.Inject
 
 class MainActivity : DaggerAppCompatActivity() {
@@ -33,19 +34,21 @@ class MainActivity : DaggerAppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        initAdapter()
+        initAdapter(savedInstanceState)
         initButtons()
     }
 
-    private fun initAdapter() {
+    private fun initAdapter(savedInstanceState: Bundle?) {
         val page = intent?.extras?.getString(PAGE_KEY)
-                    ?.let(HomePagerAdapter.Page::valueOf)
-                    ?: HomePagerAdapter.RECEIPTS
+            ?.let(HomePagerAdapter.Page::valueOf)
+            ?: HomePagerAdapter.RECEIPTS
 
         supportFragmentManager.apply {
             HomePagerAdapter(this).also {
                 binding.pager.adapter = it
-                binding.pager.currentItem = page.position
+                if (savedInstanceState == null) {
+                    binding.pager.currentItem = page.position
+                }
             }
         }
     }
@@ -75,31 +78,30 @@ class MainActivity : DaggerAppCompatActivity() {
         eventBus.unregister(this)
     }
 
-    @Subscribe
-    fun onCurrencyTapped(event: Event.CurrencyTapped) {
-        val frag = CurrencyFragment(event.callback)
-        addFragment(CurrencyFragment.TAG, frag)
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun onCurrencyTapped(@Suppress("UNUSED_PARAMETER") event: Event.CurrencyTapped) {
+        addFragment(CurrencyFragment.TAG) { CurrencyFragment() }
     }
 
-    @Subscribe
-    fun onCategoryTapped(event: Event.CategoryTapped) {
-        val frag = CategoryFragment(event.callback)
-        addFragment(CategoryFragment.TAG, frag)
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun onCategoryTapped(@Suppress("UNUSED_PARAMETER") event: Event.CategoryTapped) {
+        addFragment(CategoryFragment.TAG) { CategoryFragment() }
     }
 
-    @Subscribe
-    fun onExportForm(event: Event.ExportForm) {
-        val frag = FormContainerFragment(event.callback)
-        addFragment(FormContainerFragment.TAG, frag)
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun onExportForm(@Suppress("UNUSED_PARAMETER") event: Event.ExportForm) {
+        addFragment(FormContainerFragment.TAG) { FormContainerFragment() }
     }
 
-    private fun addFragment(tag: String, frag: Fragment) {
-        supportFragmentManager
-            .beginTransaction()
-            .setCustomAnimations(inn, out, inn, out)
-            .add(R.id.homeFrame, frag, tag)
-            .addToBackStack(tag)
-            .commit()
+    private fun addFragment(tag: String, factory: () -> Fragment) {
+        if (!supportFragmentManager.isStateSaved && supportFragmentManager.findFragmentByTag(tag) == null) {
+            supportFragmentManager
+                .beginTransaction()
+                .setCustomAnimations(inn, out, inn, out)
+                .add(R.id.homeFrame, factory(), tag)
+                .addToBackStack(tag)
+                .commit()
+        }
     }
 
     companion object {

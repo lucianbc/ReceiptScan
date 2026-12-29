@@ -8,12 +8,16 @@ import androidx.databinding.DataBindingUtil
 import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentSettingsBinding
+import com.lucianbc.receiptscan.domain.model.Category
+import com.lucianbc.receiptscan.presentation.CategoryFragment
+import com.lucianbc.receiptscan.presentation.CurrencyFragment
 import com.lucianbc.receiptscan.presentation.Event
 import org.greenrobot.eventbus.EventBus
+import java.util.*
 import javax.inject.Inject
 
-class SettingsFragment
-    : BaseFragment<SettingsViewModel>(SettingsViewModel::class.java) {
+class SettingsFragment :
+    BaseFragment<SettingsViewModel>(SettingsViewModel::class.java) {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
@@ -33,6 +37,7 @@ class SettingsFragment
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setupFragmentResultListeners()
         setupActions()
     }
 
@@ -42,7 +47,8 @@ class SettingsFragment
     }
 
     private fun setupBinding(
-        inflater: LayoutInflater, container: ViewGroup?
+        inflater: LayoutInflater,
+        container: ViewGroup?
     ): FragmentSettingsBinding =
         DataBindingUtil.inflate<FragmentSettingsBinding>(
             inflater,
@@ -51,15 +57,30 @@ class SettingsFragment
             false
         ).apply {
             viewModel = this@SettingsFragment.viewModel
-            lifecycleOwner = this@SettingsFragment
+            lifecycleOwner = viewLifecycleOwner
         }
 
-    private fun setupActions() {
-        binding.currencyForm.setOnClickListener { eventBus.post(Event.CurrencyTapped(viewModel::update)) }
-        binding.categoryForm.setOnClickListener { eventBus.post(Event.CategoryTapped(viewModel::update)) }
-        binding.sendReceiptForm.setOnClickListener {
-            binding.switch1.toggle()
+    private fun setupFragmentResultListeners() {
+        parentFragmentManager.setFragmentResultListener(
+            CurrencyFragment.REQUEST_KEY,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            bundle.getString(CurrencyFragment.RESULT_CURRENCY_CODE)?.let { code ->
+                viewModel.update(Currency.getInstance(code))
+            }
+        }
+        parentFragmentManager.setFragmentResultListener(
+            CategoryFragment.REQUEST_KEY,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            bundle.getString(CategoryFragment.RESULT_CATEGORY_NAME)?.let { name ->
+                viewModel.update(Category.valueOf(name))
+            }
         }
     }
-}
 
+    private fun setupActions() {
+        binding.currencyForm.setOnClickListener { eventBus.post(Event.CurrencyTapped) }
+        binding.categoryForm.setOnClickListener { eventBus.post(Event.CategoryTapped) }
+    }
+}

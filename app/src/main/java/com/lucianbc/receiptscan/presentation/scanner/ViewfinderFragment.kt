@@ -58,7 +58,7 @@ class ViewfinderFragment :
         )
 
         binding.viewModel = viewModel
-        binding.lifecycleOwner = this
+        binding.lifecycleOwner = viewLifecycleOwner
         return binding
     }
 
@@ -75,6 +75,7 @@ class ViewfinderFragment :
     }
 
     private val frameProcessor = FrameProcessor {
+        _binding?.ocrOverlay?.setImageSourceInfo(it.size.width, it.size.height, it.rotationToUser)
         viewModel.processFrame(it)
     }
 

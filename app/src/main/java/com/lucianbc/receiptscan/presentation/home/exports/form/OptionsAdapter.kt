@@ -6,16 +6,14 @@ import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentStatePagerAdapter
 
 @SuppressLint("WrongConstant")
-class OptionsAdapter(fm: FragmentManager)
-    : FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
+class OptionsAdapter(fm: FragmentManager) :
+    FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
 
-    private val fragmentList = listOf(
-        ContentFragment(),
-//        ContentFormatFragment(),
-        DateRangeFragment()
-    )
+    override fun getItem(position: Int): Fragment = when (position) {
+        0 -> ContentFragment()
+        1 -> DateRangeFragment()
+        else -> throw IndexOutOfBoundsException("Invalid export option position: $position")
+    }
 
-    override fun getItem(position: Int): Fragment = fragmentList[position]
-
-    override fun getCount(): Int = fragmentList.size
+    override fun getCount(): Int = 2
 }

@@ -12,9 +12,10 @@ class PreferencesDao (
 
     private var receiptDefaults: ReceiptDefaultsValue
 
+    @Volatile
     private var _sendReceipt: Boolean
 
-    val notificationToken
+    val notificationToken: String?
         get() = readNotificationToken()
 
     override val appId: String
@@ -81,16 +82,13 @@ class PreferencesDao (
         return existingId
     }
 
-    private fun readNotificationToken(): String {
-        return prefs.getString(NOTIFICATION_TOKEN_KEY, null).let {
-            when(it) {
-                null -> "None"
-                else -> it
-            }
-        }
+    private fun readNotificationToken(): String? {
+        return prefs.getString(NOTIFICATION_TOKEN_KEY, null)
+            ?.takeIf { it.isNotBlank() && it != LEGACY_NONE_SENTINEL }
     }
 
     fun setNotificationToken(newToken: String) {
+        if (newToken.isBlank() || newToken == LEGACY_NONE_SENTINEL) return
         prefs.edit().putString(NOTIFICATION_TOKEN_KEY, newToken).apply()
     }
 
@@ -114,6 +112,7 @@ class PreferencesDao (
         private const val APP_ID_KEY = "APP_ID"
 
         private const val NOTIFICATION_TOKEN_KEY = "NOTIFICATION_TOKEN"
+        private const val LEGACY_NONE_SENTINEL = "None"
 
         private val DEFAULT_CATEGORY = Category.NotAssigned
         private val DEFAULT_CURRENCY = Currency.getInstance("RON")!!

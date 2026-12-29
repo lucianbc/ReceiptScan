@@ -16,9 +16,7 @@ import com.lucianbc.receiptscan.databinding.CurrencyItemLayoutBinding
 import com.lucianbc.receiptscan.databinding.FragmentCurrencyBinding
 import java.util.*
 
-class CurrencyFragment(
-    private val callback: (Currency) -> Unit
-) : Fragment() {
+class CurrencyFragment : Fragment() {
 
     private var _binding: FragmentCurrencyBinding? = null
     private val binding get() = _binding!!
@@ -35,9 +33,12 @@ class CurrencyFragment(
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        currenciesAdapter = CurrencyAdapter {
-            callback.invoke(it)
-            fragmentManager?.popBackStack()
+        currenciesAdapter = CurrencyAdapter { selected ->
+            val result = Bundle().apply {
+                putString(RESULT_CURRENCY_CODE, selected.currencyCode)
+            }
+            parentFragmentManager.setFragmentResult(REQUEST_KEY, result)
+            parentFragmentManager.popBackStack()
         }
         binding.currenciesList.apply {
             adapter = currenciesAdapter
@@ -58,7 +59,7 @@ class CurrencyFragment(
     }
 
     private fun initSearch(view: SearchView) {
-        view.setOnQueryTextListener(object: SearchView.OnQueryTextListener {
+        view.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {
                 return false
             }
@@ -72,11 +73,13 @@ class CurrencyFragment(
 
     companion object {
         const val TAG = "CURRENCIES"
+        const val REQUEST_KEY = "CURRENCY_PICKER_RESULT"
+        const val RESULT_CURRENCY_CODE = "CURRENCY_CODE"
     }
 }
 
-private class CurrencyAdapter(private val callback: ((Currency) -> Unit))
-    : ListAdapter<Currency, CurrencyAdapter.Holder>(Diff()), Filterable {
+private class CurrencyAdapter(private val callback: (Currency) -> Unit) :
+    ListAdapter<Currency, CurrencyAdapter.Holder>(Diff()), Filterable {
 
     private var allItems = emptyList<Currency>()
 
@@ -104,7 +107,7 @@ private class CurrencyAdapter(private val callback: ((Currency) -> Unit))
     }
 
     inner class Holder(private val binding: CurrencyItemLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
-        var item : Currency? = null
+        var item: Currency? = null
             set(value) {
                 field = value
                 binding.currencyCode.text = value?.currencyCode
@@ -127,8 +130,8 @@ private class CurrencyAdapter(private val callback: ((Currency) -> Unit))
 
     override fun getFilter() = object : Filter() {
         override fun performFiltering(constraint: CharSequence?): FilterResults {
-            return FilterResults().apply { values =
-                filterCurrencies(constraint, allItems)
+            return FilterResults().apply {
+                values = filterCurrencies(constraint, allItems)
             }
         }
 
@@ -139,11 +142,14 @@ private class CurrencyAdapter(private val callback: ((Currency) -> Unit))
     }
 }
 
-private fun filterCurrencies(constraint: CharSequence?, items: List<Currency>): List<Currency> {
-    return if (constraint == null || constraint.isEmpty())
+internal fun filterCurrencies(constraint: CharSequence?, items: List<Currency>): List<Currency> {
+    return if (constraint.isNullOrBlank()) {
         items
-    else {
-        val const = constraint.toString().lowercase().trim()
-        items.filter { currency -> currency.currencyCode.lowercase().contains(const) }
+    } else {
+        val query = constraint.toString().lowercase(Locale.ROOT).trim()
+        items.filter { currency ->
+            currency.currencyCode.lowercase(Locale.ROOT).contains(query) ||
+                currency.displayName.lowercase(Locale.ROOT).contains(query)
+        }
     }
 }

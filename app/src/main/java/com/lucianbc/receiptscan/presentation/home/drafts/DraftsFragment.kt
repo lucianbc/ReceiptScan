@@ -36,7 +36,7 @@ class DraftsFragment : BaseFragment<DraftsViewModel>(DraftsViewModel::class.java
             container,
             false
         )
-        binding.lifecycleOwner = this
+        binding.lifecycleOwner = viewLifecycleOwner
         binding.viewModel = viewModel
         return binding
     }

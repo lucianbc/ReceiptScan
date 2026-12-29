@@ -11,19 +11,16 @@ import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentFormContainerBinding
 import com.lucianbc.receiptscan.domain.export.ExportException
-import com.lucianbc.receiptscan.domain.export.Session
 
-
-class FormContainerFragment(
-    private val callback: (Session) -> Unit
-)
-    : BaseFragment<FormViewModel>(FormViewModel::class.java) {
+class FormContainerFragment :
+    BaseFragment<FormViewModel>(FormViewModel::class.java) {
 
     private var _binding: FragmentFormContainerBinding? = null
     private val binding get() = _binding!!
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         initParentViewModel()
@@ -42,13 +39,13 @@ class FormContainerFragment(
             false
         )
         binding.viewModel = viewModel
-        binding.lifecycleOwner = this
+        binding.lifecycleOwner = viewLifecycleOwner
         return binding
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val adapter = OptionsAdapter(fragmentManager!!)
+        val adapter = OptionsAdapter(childFragmentManager)
         binding.exportOptionsPager.offscreenPageLimit = adapter.count
         binding.exportOptionsPager.adapter = adapter
 
@@ -61,25 +58,32 @@ class FormContainerFragment(
 
             override fun onPageSelected(position: Int) {
                 viewModel.option.value =
-                    (if (position == adapter.count- 1) FormViewModel.Option.Check else FormViewModel.Option.Next)
+                    if (position == adapter.count - 1) FormViewModel.Option.Check else FormViewModel.Option.Next
             }
         })
 
         binding.wormDotsIndicator.attachTo(binding.exportOptionsPager)
 
         binding.actionButton.setOnClickListener {
-            if (viewModel.option.value == FormViewModel.Option.Next)
+            if (viewModel.option.value == FormViewModel.Option.Next) {
                 binding.exportOptionsPager.currentItem = binding.exportOptionsPager.currentItem + 1
-            else {
+            } else {
                 try {
-                    viewModel.validateInput().let(callback::invoke)
+                    val session = viewModel.validateInput()
+                    val result = Bundle().apply {
+                        putParcelable(RESULT_SESSION, session)
+                    }
+                    parentFragmentManager.setFragmentResult(REQUEST_KEY, result)
+                    parentFragmentManager.popBackStack()
                 } catch (e: ExportException) {
-                    Toast.makeText(activity!!, e.error.name, Toast.LENGTH_SHORT).show()
+                    context?.let { ctx ->
+                        Toast.makeText(ctx, e.error.name, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
         binding.closeFormBtn.setOnClickListener {
-            fragmentManager?.popBackStack()
+            parentFragmentManager.popBackStack()
         }
     }
 
@@ -90,5 +94,7 @@ class FormContainerFragment(
 
     companion object {
         const val TAG = "EXPORT_FORM_CONTAINER"
+        const val REQUEST_KEY = "EXPORT_FORM_RESULT"
+        const val RESULT_SESSION = "SESSION"
     }
 }
