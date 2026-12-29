@@ -57,7 +57,7 @@ class RawReceipt(private val lines: List<Line>) : Iterable<RawReceipt.Line> {
             if (currentLine.isNotEmpty()) {
                 unifiedLines.add(
                     Line(
-                        currentLine
+                        currentLine.sortedBy { it.left }
                     )
                 )
             }

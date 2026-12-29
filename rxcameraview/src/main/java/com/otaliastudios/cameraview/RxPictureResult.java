@@ -24,7 +24,6 @@ public class RxPictureResult extends PictureResult {
 
     public Observable<Bitmap> toBitmap(int maxWidth, int maxHeight) {
         return Observable.fromCallable(() -> {
-            System.out.println("Bitmap on " + Thread.currentThread().getName());
             Bitmap result = CameraUtils.decodeBitmap(pictureResult.getData(), maxWidth, maxHeight);
             if (result == null) {
                 throw new IllegalStateException("Picture cannot be converted to bitmap. Most probable Out Of Memory");

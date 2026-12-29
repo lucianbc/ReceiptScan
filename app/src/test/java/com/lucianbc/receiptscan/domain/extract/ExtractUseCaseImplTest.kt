@@ -5,6 +5,10 @@ import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
 import io.reactivex.Observable
 import io.reactivex.Single
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.TestScheduler
+import io.reactivex.subjects.PublishSubject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -12,6 +16,21 @@ import org.mockito.Mockito.`when`
 import java.util.concurrent.TimeUnit
 
 class ExtractUseCaseImplTest {
+
+    private lateinit var testScheduler: TestScheduler
+
+    @Before
+    fun setup() {
+        testScheduler = TestScheduler()
+        RxJavaPlugins.setComputationSchedulerHandler { testScheduler }
+        `when`(mockRepo.persist(any(), any())).thenReturn(Single.just(dummyDraftId))
+        `when`(mockExtractor.invoke(dummyElements)).thenReturn(mock())
+    }
+
+    @After
+    fun teardown() {
+        RxJavaPlugins.reset()
+    }
 
     @Test
     fun `use case state is idle and not completed when instantiated`() {
@@ -28,7 +47,9 @@ class ExtractUseCaseImplTest {
 
         val observer = subject.state.test()
 
-        subject.extract(dummyScannable).test().await().assertComplete()
+        val extractObs = subject.extract(dummyScannable).test()
+        testScheduler.triggerActions()
+        extractObs.assertComplete()
 
         observer.assertNoErrors()
             .assertValues(State.Idle, State.Processing, State.Idle)
@@ -36,27 +57,36 @@ class ExtractUseCaseImplTest {
     }
 
     @Test
-    fun `when exception use case goes to error`() {
+    fun `when exception use case goes to error and allows subsequent recovery`() {
         `when`(mockRepo.persist(any(), any())).thenReturn(Single.error(dummyException))
-        `when`(mockExtractor.invoke(dummyElements)).thenReturn(mock())
 
         subject = ExtractUseCaseImpl(mockFps, mockRepo, mockExtractor)
 
         val observer = subject.state.test()
 
-        subject.extract(dummyScannable).test().await().assertError(Exception::class.java)
+        val firstObs = subject.extract(dummyScannable).test()
+        testScheduler.triggerActions()
+        firstObs.assertError(Exception::class.java)
 
         observer.assertNoErrors()
             .assertValues(State.Idle, State.Processing, State.Error(dummyException))
             .assertNotComplete()
+
+        // Re-entry from State.Error must succeed (no permanent lockout)
+        `when`(mockRepo.persist(any(), any())).thenReturn(Single.just(dummyDraftId))
+        val secondObs = subject.extract(dummyScannable).test()
+        testScheduler.triggerActions()
+        secondObs.assertComplete().assertValue(dummyDraftId)
+        observer.assertValues(State.Idle, State.Processing, State.Error(dummyException), State.Processing, State.Idle)
     }
 
     @Test
     fun `when extract, the draft id is returned`() {
         subject = ExtractUseCaseImpl(mockFps, mockRepo, mockExtractor)
 
-        subject.extract(dummyScannable).test()
-            .await()
+        val extractObs = subject.extract(dummyScannable).test()
+        testScheduler.triggerActions()
+        extractObs
             .assertComplete()
             .assertValue(dummyDraftId)
     }
@@ -65,130 +95,101 @@ class ExtractUseCaseImplTest {
     fun `when successful, use case goes back to idle when computation disposed`() {
         subject = ExtractUseCaseImpl(mockFps, mockRepo, mockExtractor)
 
+        val ocrSubject = PublishSubject.create<OcrElements>()
+        val controlled = controlledScannable(ocrSubject)
         val states = subject.state.test()
 
-        subject.extract(heavyDummyScannable)
-            .subscribe()
-            .dispose()
-        states.awaitCount(3)
-            .assertValues(State.Idle, State.Processing, State.Idle)
+        val disp = subject.extract(controlled).subscribe({}, {})
+        testScheduler.triggerActions()
+        disp.dispose()
+
+        ocrSubject.onNext(dummyElements)
+        ocrSubject.onComplete()
+        testScheduler.triggerActions()
+
+        states.assertValues(State.Idle, State.Processing, State.Idle)
     }
 
     @Test
     fun `when error, use case goes to error when computation disposed`() {
         subject = ExtractUseCaseImpl(mockFps, mockRepo, mockExtractor)
 
+        val ocrSubject = PublishSubject.create<OcrElements>()
+        val controlled = controlledScannable(ocrSubject)
         val states = subject.state.test()
 
-        subject.extract(errorDummyScannable)
-            .subscribe()
-            .dispose()
+        val disp = subject.extract(controlled).subscribe({}, {})
+        testScheduler.triggerActions()
+        disp.dispose()
 
-        states.awaitCount(3)
-            .assertValues(State.Idle, State.Processing, State.Error(dummyException))
+        ocrSubject.onError(dummyException)
+        testScheduler.triggerActions()
+
+        states.assertValues(State.Idle, State.Processing, State.Error(dummyException))
     }
 
     @Test
-    fun `when not idle, computation returns error and does not affect the state`() {
+    fun `when processing, second computation returns error and does not affect the state`() {
         subject = ExtractUseCaseImpl(mockFps, mockRepo, mockExtractor)
 
+        val ocrSubject = PublishSubject.create<OcrElements>()
+        val controlled = controlledScannable(ocrSubject)
         val states = subject.state.test()
 
-        // put the use case in processing mode
-        subject.extract(heavyDummyScannable)
-            .subscribe()
-            .dispose()
+        // Put the use case in processing mode
+        subject.extract(controlled).subscribe({}, {})
+        testScheduler.triggerActions()
 
-        Thread.sleep(50)
+        // Concurrent second extract is rejected
+        val secondObs = subject.extract(dummyScannable).test()
+        testScheduler.triggerActions()
+        secondObs.assertError(IllegalStateException::class.java)
 
-        subject.extract(heavyDummyScannable).test()
-            .await()
-            .assertError(IllegalStateException::class.java)
+        // Complete first extraction cleanly
+        ocrSubject.onNext(dummyElements)
+        ocrSubject.onComplete()
+        testScheduler.triggerActions()
 
-        // await for more than the expected states and check that the second computation
-        // does not affect the states
-        states.awaitCount(6)
-            .assertValues(State.Idle, State.Processing, State.Idle)
+        states.assertValues(State.Idle, State.Processing, State.Idle)
     }
 
     @Test
     fun `when fast scans the ocr elements are produced at given fps`() {
-        // GIVEN
         val fps = 15f
-        val sec = 1L
-
-        // WHEN
-        var count = 0f
         subject = ExtractUseCaseImpl(fps, mockRepo, mockExtractor)
-        subject.preview.subscribe {
-            count += 1
-        }
+        val previewObs = subject.preview.test()
 
         val source = Observable
-            .interval(50, 2, TimeUnit.MILLISECONDS)
+            .interval(0, 2, TimeUnit.MILLISECONDS, testScheduler)
             .subscribe {
                 subject.feedPreview(dummyScannable)
             }
 
-        Thread.sleep(TimeUnit.SECONDS.toMillis(sec))
+        testScheduler.advanceTimeBy(1, TimeUnit.SECONDS)
         source.dispose()
 
-        // THEN
-        assertEquals(fps, count)
+        // 1000ms / floor(1000 / 15) = 1000 / 66 = 15 emissions
+        assertEquals(fps.toInt(), previewObs.valueCount())
     }
 
-    @Before
-    fun setup() {
-        `when`(mockRepo.persist(any(), any())).thenReturn(Single.just(dummyDraftId))
-        `when`(mockExtractor.invoke(dummyElements)).thenReturn(mock())
+    private fun controlledScannable(ocrSubject: PublishSubject<OcrElements>) = object : Scannable {
+        override fun ocrElements(): Observable<OcrElements> = ocrSubject
+        override fun image(): Observable<Bitmap> = Observable.just(mock())
     }
 
     private lateinit var subject: ExtractUseCase
 
     private val mockFps = 15f
-    private val mockRepo : ExtractRepository = mock()
+    private val mockRepo: ExtractRepository = mock()
     private val mockExtractor: Extractor = mock()
 
     private val dummyDraftId = 1L
     private val dummyElements = sequenceOf(OcrElement("text", 0, 0, 1, 1))
 
     private val dummyScannable = object : Scannable {
-        override fun ocrElements(): Observable<OcrElements> {
-            return Observable.just(dummyElements)
-        }
-
-        override fun image(): Observable<Bitmap> {
-            return Observable.just(mock())
-        }
+        override fun ocrElements(): Observable<OcrElements> = Observable.just(dummyElements)
+        override fun image(): Observable<Bitmap> = Observable.just(mock())
     }
 
     private val dummyException = Exception()
-
-    private val heavyDummyScannable = object : Scannable {
-        override fun ocrElements(): Observable<OcrElements> {
-            return Observable.fromCallable {
-                Thread.sleep(100)
-                dummyElements
-            }
-        }
-
-        override fun image(): Observable<Bitmap> {
-            return Observable.fromCallable {
-                mock<Bitmap>()
-            }
-        }
-    }
-
-    private val errorDummyScannable = object : Scannable {
-        override fun ocrElements(): Observable<OcrElements> {
-            return Observable.fromCallable {
-                Thread.sleep(100)
-                throw dummyException
-            }
-        }
-
-        override fun image(): Observable<Bitmap> {
-            return Observable.just(mock())
-        }
-    }
 }

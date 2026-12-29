@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.lucianbc.receiptscan.domain.drafts.DraftListItem
 import com.lucianbc.receiptscan.domain.export.Export
 import com.lucianbc.receiptscan.domain.export.ImageReceipt
@@ -22,7 +23,6 @@ import com.lucianbc.receiptscan.infrastructure.repository.SpendingsCategory
 import io.reactivex.Completable
 import io.reactivex.Flowable
 import io.reactivex.Single
-import org.intellij.lang.annotations.Flow
 import java.util.*
 
 @Dao
@@ -45,7 +45,18 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertProducts(productEntities: List<ProductEntity>): Single<List<Long>>
 
-    @Query("update receipt set isDraft = 0 where id = :draftId")
+    @Query(
+        """
+        update receipt
+        set isDraft = 0
+        where id = :draftId
+          and merchantName is not null
+          and trim(merchantName) != ''
+          and total is not null
+          and date is not null
+          and currency is not null
+        """
+    )
     fun validate(draftId: Long): Completable
 
     @Query("""
@@ -59,17 +70,23 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(productEntity: ProductEntity): Single<Long>
 
+    @Transaction
     @Query("""
         select  id, merchantName, date, total, currency, category 
         from    receipt 
-        where   date between :firstDate and :lastDate
+        where   isDraft = 0
+          and   date >= :firstDate
+          and   date < :lastDate
     """)
     fun getTextReceiptsBetween(firstDate: Long, lastDate: Long): Single<List<TextReceipt>>
 
+    @Transaction
     @Query("""
         select  id, merchantName, date, total, currency, category, imagePath 
         from    receipt 
-        where   date between :firstDate and :lastDate
+        where   isDraft = 0
+          and   date >= :firstDate
+          and   date < :lastDate
     """)
     fun getImageReceiptsBetween(firstDate: Long, lastDate: Long): Single<List<ImageReceipt>>
 

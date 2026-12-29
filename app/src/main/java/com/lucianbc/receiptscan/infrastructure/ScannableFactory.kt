@@ -56,13 +56,14 @@ class ScannableFactory @Inject constructor(
     }
 
     fun create(imageSource: Observable<Bitmap>): Scannable {
+        val cachedSource = imageSource.cache()
         return object : Scannable {
-            override fun ocrElements() = imageSource.flatMap {
+            override fun ocrElements() = cachedSource.flatMap {
                 it.firebaseImage().ocrElements()
             }
 
             override fun image(): Observable<Bitmap> =
-                imageSource
+                cachedSource
         }
     }
 

@@ -32,14 +32,20 @@
                 android:enabled="true"
                 android:exported="false" />
 
-        <activity android:name=".presentation.receipt.ReceiptActivity" />
+        <activity
+                android:name=".presentation.receipt.ReceiptActivity"
+                android:exported="false" />
         <activity
                 android:name=".presentation.draft.DraftReviewActivity"
+                android:exported="false"
                 android:windowSoftInputMode="adjustPan" />
         <activity
                 android:name=".presentation.scanner.ScannerActivity"
+                android:exported="false"
                 android:theme="@style/Scanner" />
-        <activity android:name=".presentation.home.MainActivity">
+        <activity
+                android:name=".presentation.home.MainActivity"
+                android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -49,7 +55,7 @@
 
         <provider
                 android:name="androidx.core.content.FileProvider"
-                android:authorities="com.lucianbc.receiptscan"
+                android:authorities="${applicationId}.fileprovider"
                 android:exported="false"
                 android:grantUriPermissions="true">
             <meta-data

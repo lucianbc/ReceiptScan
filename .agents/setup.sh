@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
+JDK11_HOME="/usr/lib/jvm/java-11-openjdk-${ARCH}"
+
 # 1. Install OpenJDK 11 (required by Gradle 7.2 / AGP 7.0.3)
-if [ ! -d /usr/lib/jvm/java-11-openjdk-amd64 ]; then
+if [ ! -d "${JDK11_HOME}" ]; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-11-jdk
 fi
@@ -10,8 +15,11 @@ fi
 # 2. Persist JDK 11 and Android SDK environment variables in ~/.bashrc
 SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
 touch ~/.bashrc
-sed -i '/case \$- in/,/esac/d' ~/.bashrc 2>/dev/null || true
-grep -qxF 'export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64' ~/.bashrc || echo 'export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64' >> ~/.bashrc
+# Only strip Ubuntu's default non-interactive early-return guard if present at top of ~/.bashrc
+if grep -q 'If not running interactively, don'\''t do anything' ~/.bashrc 2>/dev/null; then
+  sed -i '/# If not running interactively/,/esac/d' ~/.bashrc
+fi
+grep -qxF "export JAVA_HOME=${JDK11_HOME}" ~/.bashrc || echo "export JAVA_HOME=${JDK11_HOME}" >> ~/.bashrc
 grep -qxF 'export PATH="$JAVA_HOME/bin:$PATH"' ~/.bashrc || echo 'export PATH="$JAVA_HOME/bin:$PATH"' >> ~/.bashrc
 grep -qxF "export ANDROID_SDK_ROOT=${SDK_ROOT}" ~/.bashrc || echo "export ANDROID_SDK_ROOT=${SDK_ROOT}" >> ~/.bashrc
 
@@ -28,7 +36,7 @@ if [ -x "$SDKMANAGER" ]; then
 
   if [ ${#MISSING_PKGS[@]} -gt 0 ]; then
     SDK_JAVA_HOME="${JAVA_HOME:-}"
-    for candidate in /usr/lib/jvm/java-21-openjdk-amd64 /usr/lib/jvm/java-17-openjdk-amd64; do
+    for candidate in "/usr/lib/jvm/java-21-openjdk-${ARCH}" "/usr/lib/jvm/java-17-openjdk-${ARCH}"; do
       if [ -d "$candidate" ]; then
         SDK_JAVA_HOME="$candidate"
         break
@@ -83,12 +91,15 @@ gradle.allprojects {
 EOF
 
 # 5. Install Firebase Functions dependencies (export-backend)
-if [ -f export-backend/functions/package-lock.json ]; then
-  (cd export-backend/functions && npm ci --no-audit --no-fund)
+if [ -f "${REPO_ROOT}/export-backend/functions/package-lock.json" ]; then
+  (cd "${REPO_ROOT}/export-backend/functions" && npm ci --no-audit --no-fund)
 fi
 
 # 6. Pre-warm Gradle wrapper and build/test caches using JDK 11
-export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export JAVA_HOME="${JDK11_HOME}"
 export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_SDK_ROOT="${SDK_ROOT}"
-./gradlew :rxcameraview:assembleDebug :v2:assembleDebug :app:testDebugUnitTest -x :app:processDebugGoogleServices --no-daemon
+(
+  cd "${REPO_ROOT}"
+  ./gradlew :rxcameraview:assembleDebug :v2:assembleDebug :app:assembleDebug :app:testDebugUnitTest -x :app:processDebugGoogleServices --no-daemon
+)
