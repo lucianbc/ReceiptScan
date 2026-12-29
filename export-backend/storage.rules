@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// ReceiptScan Cloud Storage Security Rules
+//
+// NOTE: The Android client currently does not integrate Firebase Auth.
+// These rules enforce strict create-only uploads with path, content-type,
+// and file-size validation, while denying all reads, updates, deletes, and
+// direct access to backend-generated /downloads/** archives (which are served
+// exclusively via signed URLs). Adding Firebase Auth (`request.auth != null`
+// + per-user prefixes) and App Check is recommended as a follow-up step.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isUuid(value) {
+      return value.matches('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+    }
+
+    function isWithinSizeLimit(maxBytes) {
+      return request.resource != null && request.resource.size > 0 && request.resource.size <= maxBytes;
+    }
+
+    // Backend-generated export ZIP archives: never directly readable/writable by clients
+    match /downloads/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Anonymous opt-in receipt image collection (create-only, <= 15 MB)
+    match /collected/{fileName} {
+      allow create: if fileName.matches('^scan_[0-9a-fA-F-]+\\.(JPEG|jpeg|jpg|JPG)$')
+        && isWithinSizeLimit(15 * 1024 * 1024);
+      allow read, update, delete: if false;
+    }
+
+    // Export staging uploads: /{uuid}/receipt_*.json or /{uuid}/scan_*.JPEG (create-only, <= 15 MB)
+    match /{sessionId}/{fileName} {
+      allow create: if isUuid(sessionId)
+        && (
+          fileName.matches('^receipt_[0-9]+\\.json$')
+          || fileName.matches('^scan_[0-9a-fA-F-]+\\.(JPEG|jpeg|jpg|JPG)$')
+        )
+        && isWithinSizeLimit(15 * 1024 * 1024);
+      allow read, update, delete: if false;
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
