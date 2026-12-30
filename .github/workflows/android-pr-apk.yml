@@ -1,0 +1,249 @@
+name: Android PR Build & APK
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: android-pr-apk-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish-apk:
+    if: github.event_name != 'pull_request' || github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      IS_SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure temporary JCenter archive mirror (for legacy JCenter-only deps)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat <<'EOF' > ~/.gradle/init.d/jcenter-fallback.gradle
+          def mavenCentralMirror = "https://repo1.maven.org/maven2/"
+          def jcenterArchiveMirror = "https://maven.aliyun.com/repository/jcenter"
+
+          def rewriteRepos = { RepositoryHandler repos ->
+              def jcenterFound = false
+              repos.all { ArtifactRepository repo ->
+                  if (repo instanceof MavenArtifactRepository) {
+                      def url = repo.url.toString()
+                      if (url.startsWith("https://jcenter.bintray.com") ||
+                          url.startsWith("http://jcenter.bintray.com")) {
+                          repo.setUrl(mavenCentralMirror)
+                          jcenterFound = true
+                      }
+                  }
+              }
+              return { ->
+                  if (jcenterFound && !repos.any { it instanceof MavenArtifactRepository && it.url.toString() == jcenterArchiveMirror }) {
+                      repos.maven { url = jcenterArchiveMirror }
+                  }
+              }
+          }
+
+          gradle.settingsEvaluated { settings ->
+              def finalizePlugin = rewriteRepos(settings.pluginManagement.repositories)
+              finalizePlugin()
+          }
+
+          gradle.allprojects {
+              def finalizeBuildscript = rewriteRepos(buildscript.repositories)
+              def finalizeProject = rewriteRepos(repositories)
+              afterEvaluate {
+                  finalizeBuildscript()
+                  finalizeProject()
+              }
+          }
+          EOF
+
+      - name: Configure google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            if printf '%s' "$GOOGLE_SERVICES_JSON" | grep -q '^[[:space:]]*{'; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            else
+              printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+            fi
+            echo "GOOGLE_SERVICES_MODE=secret" >> "$GITHUB_ENV"
+          else
+            cat <<'EOF' > app/google-services.json
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "receiptscan-ci-placeholder",
+              "storage_bucket": "receiptscan-ci-placeholder.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.lucianbc.receiptapp"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyPlaceholderKeyForCiBuildsOnly000000"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+            echo "GOOGLE_SERVICES_MODE=placeholder" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run unit tests and build debug APKs
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :rxcameraview:assembleDebug :v2:assembleDebug :app:testDebugUnitTest :app:assembleDebug --no-daemon
+
+      - name: Prepare APK output
+        id: apk
+        run: |
+          APK_SOURCE="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_SOURCE" ]; then
+            echo "Expected APK not found at $APK_SOURCE" >&2
+            exit 1
+          fi
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [ -n "$PR_NUMBER" ]; then
+            APK_NAME="ReceiptScan-pr-${PR_NUMBER}-debug.apk"
+          else
+            APK_NAME="ReceiptScan-manual-${SHORT_SHA}-debug.apk"
+          fi
+          mkdir -p dist
+          cp "$APK_SOURCE" "dist/${APK_NAME}"
+          APK_SIZE="$(du -h "dist/${APK_NAME}" | cut -f1)"
+          echo "name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "path=dist/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish direct-download APK to rolling PR prerelease
+        id: publish_apk
+        if: env.IS_SAME_REPO_PR == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: ${{ steps.apk.outputs.path }}
+          APK_NAME: ${{ steps.apk.outputs.name }}
+        run: |
+          TAG="pr-apks"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --prerelease \
+              --latest=false \
+              --target "${{ github.event.repository.default_branch }}" \
+              --title "PR Preview APKs" \
+              --notes "Rolling prerelease hosting direct-download debug APKs for open pull requests. Assets are automatically removed when pull requests are closed." \
+              || gh release view "$TAG" >/dev/null 2>&1
+          fi
+          gh release upload "$TAG" "$APK_PATH" --clobber
+          DIRECT_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${APK_NAME}"
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${TAG}"
+          echo "url=${DIRECT_URL}" >> "$GITHUB_OUTPUT"
+          echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Comment APK download URL on pull request
+        if: env.IS_SAME_REPO_PR == 'true'
+        uses: actions/github-script@v7
+        env:
+          DIRECT_APK_URL: ${{ steps.publish_apk.outputs.url }}
+          RELEASE_URL: ${{ steps.publish_apk.outputs.release_url }}
+          APK_NAME: ${{ steps.apk.outputs.name }}
+          APK_SIZE: ${{ steps.apk.outputs.size }}
+          SHORT_SHA: ${{ steps.apk.outputs.short_sha }}
+          GOOGLE_SERVICES_MODE: ${{ env.GOOGLE_SERVICES_MODE }}
+        with:
+          script: |
+            const marker = '<!-- receiptscan-pr-apk -->';
+            const directUrl = process.env.DIRECT_APK_URL;
+            const releaseUrl = process.env.RELEASE_URL;
+            const apkName = process.env.APK_NAME;
+            const apkSize = process.env.APK_SIZE;
+            const shortSha = process.env.SHORT_SHA;
+            const gsMode = process.env.GOOGLE_SERVICES_MODE;
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+
+            const firebaseNote = gsMode === 'secret'
+              ? 'Built with repository `GOOGLE_SERVICES_JSON` secret.'
+              : 'Built with a placeholder `google-services.json` (on-device UI/build works; add a `GOOGLE_SERVICES_JSON` repository secret for live Firebase Firestore/Storage/FCM).';
+
+            const body = [
+              marker,
+              '## Android Debug APK Ready',
+              '',
+              `### [Download & Install Debug APK (${apkName})](${directUrl})`,
+              `Direct link: ${directUrl}`,
+              '',
+              '| Property | Value |',
+              '| --- | --- |',
+              `| Commit | \`${shortSha}\` |`,
+              `| File | \`${apkName}\` (${apkSize}) |`,
+              `| Pre-release | [pr-apks](${releaseUrl}) |`,
+              `| Firebase config | ${firebaseNote} |`,
+              `| Workflow run | [View Actions run](${runUrl}) |`,
+            ].join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  cleanup-pr-apk:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete PR APK asset from rolling prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh release delete-asset pr-apks "ReceiptScan-pr-${PR_NUMBER}-debug.apk" -R "${{ github.repository }}" --yes || true
