@@ -2,7 +2,7 @@ package com.lucianbc.receiptscan.domain.drafts
 
 import com.lucianbc.receiptscan.domain.collect.CollectingOption
 import com.lucianbc.receiptscan.domain.collect.ReceiptCollector
-import com.nhaarman.mockitokotlin2.*
+import org.mockito.kotlin.*
 import io.reactivex.Completable
 import io.reactivex.Flowable
 import org.junit.Assert.assertEquals
@@ -53,14 +53,14 @@ class ManageUseCaseTest {
     fun `validate does not trigger send receipt when not enabled`() {
         mockSharingOption.isEnabled = false
         subject.moveToValid().test().await().assertComplete()
-        verifyZeroInteractions(mockSender)
+        verifyNoInteractions(mockSender)
     }
 
     @Test
     fun `send receipt is called accordingly when changing enabled`() {
         mockSharingOption.isEnabled = false
         subject.moveToValid().test().await().assertComplete()
-        verifyZeroInteractions(mockSender)
+        verifyNoInteractions(mockSender)
 
         mockSharingOption.isEnabled = true
         subject.moveToValid().test().await().assertComplete()

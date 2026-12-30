@@ -148,7 +148,7 @@ private fun filterCategories(constraint: CharSequence?, items: List<Category>): 
     return if (constraint == null || constraint.isEmpty())
             items
     else {
-        val const = constraint.toString().toLowerCase().trim()
-        items.filter { category -> category.name.toLowerCase().contains(const) }
+        val const = constraint.toString().lowercase().trim()
+        items.filter { category -> category.name.lowercase().contains(const) }
     }
 }

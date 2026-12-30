@@ -5,7 +5,7 @@ import io.reactivex.rxkotlin.addTo
 import io.reactivex.subjects.PublishSubject
 import java.util.concurrent.TimeUnit
 
-fun <T> throttled(
+fun <T : Any> throttled(
     disposable: CompositeDisposable,
     timeout: Long,
     unit: TimeUnit,

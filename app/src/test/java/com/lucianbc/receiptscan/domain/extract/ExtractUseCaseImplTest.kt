@@ -1,8 +1,8 @@
 package com.lucianbc.receiptscan.domain.extract
 
 import android.graphics.Bitmap
-import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.mock
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
 import io.reactivex.Observable
 import io.reactivex.Single
 import org.junit.Assert.assertEquals

@@ -2,13 +2,13 @@ package com.lucianbc.receiptscan.util
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
-import androidx.lifecycle.Transformations
+import androidx.lifecycle.map as lifecycleMap
 import io.reactivex.Flowable
 import io.reactivex.Single
 import java.util.*
 
 fun <X, Y> LiveData<X>.map(func: (X) -> Y): LiveData<Y> =
-    Transformations.map(this, func)
+    this.lifecycleMap(func)
 
 fun Long.toDate() = Date(this)
 

@@ -43,7 +43,7 @@ fun findDatesWithPatterns(searchedString: String): Sequence<Date> {
 }
 
 fun parseDate(dateString: String): Date? {
-    val lowerDate = dateString.toLowerCase()
+    val lowerDate = dateString.lowercase(Locale.getDefault())
 
     return findDatesWithPatterns(lowerDate).firstOrNull()
 }

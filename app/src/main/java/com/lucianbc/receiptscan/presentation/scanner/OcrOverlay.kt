@@ -23,10 +23,10 @@ class OcrOverlay(
         }
     }
 
-    override fun onDraw(canvas: Canvas?) {
+    override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         synchronized(lock) {
-            paint(canvas!!, graphics.asSequence().map { it.rect.transform() })
+            paint(canvas, graphics.asSequence().map { it.rect.transform() })
         }
     }
 

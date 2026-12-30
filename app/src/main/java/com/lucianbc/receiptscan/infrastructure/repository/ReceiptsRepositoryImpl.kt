@@ -22,7 +22,7 @@ class ReceiptsRepositoryImpl @Inject constructor(
     override fun getAvailableMonths(currency: Currency): Flowable<List<Date>> {
         val sft = SimpleDateFormat("MM-yyyy", Locale.US)
         return appDao.selectMonths(currency).map {
-            it.map { date -> sft.format(date).run(sft::parse) }.toSet().toList()
+            it.mapNotNull { date -> sft.format(date).run(sft::parse) }.toSet().toList()
         }
     }
 
