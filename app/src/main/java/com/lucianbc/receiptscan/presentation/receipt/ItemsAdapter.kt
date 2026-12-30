@@ -6,17 +6,15 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
+import com.lucianbc.receiptscan.databinding.ReceiptItemLayoutBinding
 import com.lucianbc.receiptscan.domain.receipts.Product
 import com.lucianbc.receiptscan.util.show
-import kotlinx.android.synthetic.main.receipt_item_layout.view.*
 
 class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.receipt_item_layout, parent, false)
+        ReceiptItemLayoutBinding
+            .inflate(LayoutInflater.from(parent.context), parent, false)
             .let { Holder(it) }
 
     override fun onBindViewHolder(holder: Holder, position: Int) =
@@ -24,12 +22,12 @@ class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
             .let { holder.product = it }
 
 
-    class Holder(val view: View) : RecyclerView.ViewHolder(view) {
+    class Holder(private val binding: ReceiptItemLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
         var product: Product? = null
             set(value) {
                 field = value
-                view.itemName.text = value?.name
-                view.itemPrice.text = value?.price.show()
+                binding.itemName.text = value?.name
+                binding.itemPrice.text = value?.price.show()
             }
     }
 

@@ -12,22 +12,24 @@ import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentDraftsBinding
 import com.lucianbc.receiptscan.domain.drafts.DraftListItem
 import com.lucianbc.receiptscan.presentation.draft.DraftReviewActivity
-import kotlinx.android.synthetic.main.fragment_drafts.*
 
 class DraftsFragment : BaseFragment<DraftsViewModel>(DraftsViewModel::class.java) {
 
+    private var _binding: FragmentDraftsBinding? = null
+    private val binding get() = _binding!!
     private lateinit var draftsAdapter: DraftsAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initViewModel()
-        return setupBinding(inflater, container)?.root
+        _binding = setupBinding(inflater, container)
+        return binding.root
     }
 
-    private fun setupBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentDraftsBinding? {
+    private fun setupBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentDraftsBinding {
         val binding = DataBindingUtil.inflate<FragmentDraftsBinding>(
             inflater,
             R.layout.fragment_drafts,
@@ -45,9 +47,14 @@ class DraftsFragment : BaseFragment<DraftsViewModel>(DraftsViewModel::class.java
         observe(viewModel)
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun setupAdapter() {
         draftsAdapter = DraftsAdapter(goToDraft)
-        draftsList.apply {
+        binding.draftsList.apply {
             layoutManager = LinearLayoutManager(activity)
             adapter = draftsAdapter
         }

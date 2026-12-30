@@ -3,10 +3,11 @@ package com.lucianbc.receiptscan.presentation.home.receipts
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
+import android.widget.TextView
+import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.presentation.components.Centering
 import com.lucianbc.receiptscan.presentation.components.HorizontalCarousel
 import com.lucianbc.receiptscan.presentation.components.washedToBlackTextTransform
-import kotlinx.android.synthetic.main.home_month_layout.view.*
 import java.util.*
 
 class MonthsCarousel (
@@ -37,7 +38,7 @@ class MonthsCarousel (
 
     override fun applyTransform(child: View, gaussianFactor: Double) {
         washedToBlackTextTransform(
-            child.monthItemText,
+            child.findViewById<TextView>(R.id.monthItemText),
             gaussianFactor.toFloat(),
             context
         )

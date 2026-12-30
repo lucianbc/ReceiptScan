@@ -5,26 +5,34 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseFragment
+import com.lucianbc.receiptscan.databinding.FragmentDateRangeBinding
 import com.savvi.rangedatepicker.CalendarPickerView
-import kotlinx.android.synthetic.main.fragment_date_range.*
 import java.text.SimpleDateFormat
 import java.util.*
 
 class DateRangeFragment
     : BaseFragment<FormViewModel>(FormViewModel::class.java) {
 
+    private var _binding: FragmentDateRangeBinding? = null
+    private val binding get() = _binding!!
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initParentViewModel()
-        return inflater.inflate(R.layout.fragment_date_range, container, false)
+        _binding = FragmentDateRangeBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         initCalendar()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun initCalendar() {
@@ -40,7 +48,7 @@ class DateRangeFragment
             return listOf(first, last)
         }
 
-        rangePicker.init(lastYear, nextYear, SimpleDateFormat("MMMM, YYYY", Locale.getDefault()))
+        binding.rangePicker.init(lastYear, nextYear, SimpleDateFormat("MMMM, YYYY", Locale.getDefault()))
             .inMode(CalendarPickerView.SelectionMode.RANGE)
             .withSelectedDates(viewModel.range())
 
@@ -50,12 +58,12 @@ class DateRangeFragment
             viewModel.lastDate.value = last
         }
 
-        rangePicker.setOnDateSelectedListener(object: CalendarPickerView.OnDateSelectedListener {
+        binding.rangePicker.setOnDateSelectedListener(object: CalendarPickerView.OnDateSelectedListener {
             override fun onDateSelected(date: Date?) =
-                rangePicker.selectedDates.setRange()
+                binding.rangePicker.selectedDates.setRange()
 
             override fun onDateUnselected(date: Date?) =
-                rangePicker.selectedDates.setRange()
+                binding.rangePicker.selectedDates.setRange()
         })
     }
 }

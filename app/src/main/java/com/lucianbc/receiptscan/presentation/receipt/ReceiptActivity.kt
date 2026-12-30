@@ -4,12 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AlertDialog
 import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseActivity
 import com.lucianbc.receiptscan.presentation.ShareOptionsSheet
 import com.lucianbc.receiptscan.util.loge
-import kotlinx.android.synthetic.main.fragment_receipt.*
 
 class ReceiptActivity
     : BaseActivity<ReceiptViewModel>(ReceiptViewModel::class.java) {
@@ -28,7 +28,7 @@ class ReceiptActivity
     }
 
     private fun setupShare() {
-        shareReceiptBtn.setOnClickListener {
+        findViewById<View>(R.id.shareReceiptBtn).setOnClickListener {
             ShareOptionsSheet().apply {
                 show(supportFragmentManager, ShareOptionsSheet.TAG)
                 onTextOnly = { viewModel.exportText(textExporter) }

@@ -11,19 +11,21 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentReceiptBinding
-import kotlinx.android.synthetic.main.fragment_receipt.*
 
 class ReceiptFragment
     : BaseFragment<ReceiptViewModel>(ReceiptViewModel::class.java) {
 
+    private var _binding: FragmentReceiptBinding? = null
+    private val binding get() = _binding!!
     private val itemsAdapter = ItemsAdapter()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initParentViewModel()
-        return setupBinding(inflater, container)?.root
+        _binding = setupBinding(inflater, container)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -32,9 +34,14 @@ class ReceiptFragment
         observe(viewModel)
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun setupBinding(
         inflater: LayoutInflater, container: ViewGroup?
-    ): FragmentReceiptBinding? {
+    ): FragmentReceiptBinding {
         val binding = DataBindingUtil.inflate<FragmentReceiptBinding>(
             inflater,
             R.layout.fragment_receipt,
@@ -47,7 +54,7 @@ class ReceiptFragment
     }
 
     private fun setupAdapter() {
-        receiptItems.apply {
+        binding.receiptItems.apply {
             layoutManager = LinearLayoutManager(activity)
             adapter = itemsAdapter
         }

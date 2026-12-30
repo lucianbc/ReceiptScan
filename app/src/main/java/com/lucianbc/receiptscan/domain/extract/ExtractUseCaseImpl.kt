@@ -1,7 +1,8 @@
 package com.lucianbc.receiptscan.domain.extract
 
-import com.squareup.inject.assisted.Assisted
-import com.squareup.inject.assisted.AssistedInject
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import io.reactivex.BackpressureStrategy
 import io.reactivex.Flowable
 import io.reactivex.Single
@@ -76,7 +77,7 @@ class ExtractUseCaseImpl @AssistedInject constructor(
         preview = frameSourceProcessing()
     }
 
-    @AssistedInject.Factory
+    @AssistedFactory
     interface Factory {
         fun create(fps: Float): ExtractUseCaseImpl
     }

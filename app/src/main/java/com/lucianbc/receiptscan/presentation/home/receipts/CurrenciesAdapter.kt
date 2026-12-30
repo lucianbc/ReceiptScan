@@ -6,8 +6,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
-import kotlinx.android.synthetic.main.home_currency_layout.view.*
+import com.lucianbc.receiptscan.databinding.HomeCurrencyLayoutBinding
 import java.util.*
 
 class CurrenciesAdapter : ListAdapter<Currency, CurrenciesAdapter.Holder>(Diff()) {
@@ -16,9 +15,8 @@ class CurrenciesAdapter : ListAdapter<Currency, CurrenciesAdapter.Holder>(Diff()
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.home_currency_layout, parent, false)
+        HomeCurrencyLayoutBinding
+            .inflate(LayoutInflater.from(parent.context), parent, false)
             .let(::Holder)
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -27,11 +25,11 @@ class CurrenciesAdapter : ListAdapter<Currency, CurrenciesAdapter.Holder>(Diff()
         }
     }
 
-    inner class Holder(val view: View) : RecyclerView.ViewHolder(view) {
+    inner class Holder(private val binding: HomeCurrencyLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
         var item: Currency? = null
             set(value) {
                 field = value
-                view.currencyItemText.text = field?.currencyCode
+                binding.currencyItemText.text = field?.currencyCode
             }
     }
 

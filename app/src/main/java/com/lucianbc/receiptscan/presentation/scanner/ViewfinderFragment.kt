@@ -14,12 +14,14 @@ import com.otaliastudios.cameraview.CameraListener
 import com.otaliastudios.cameraview.Flash
 import com.otaliastudios.cameraview.FrameProcessor
 import com.otaliastudios.cameraview.PictureResult
-import kotlinx.android.synthetic.main.fragment_viewfinder.*
 import org.greenrobot.eventbus.EventBus
 import javax.inject.Inject
 
 class ViewfinderFragment :
     BaseFragment<ViewfinderViewModel>(ViewfinderViewModel::class.java) {
+
+    private var _binding: FragmentViewfinderBinding? = null
+    private val binding get() = _binding!!
 
     @Inject
     lateinit var eventBus: EventBus
@@ -28,20 +30,26 @@ class ViewfinderFragment :
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initViewModel()
-        return setupBinding(inflater, container)?.root
+        _binding = setupBinding(inflater, container)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        viewFinder.setLifecycleOwner(viewLifecycleOwner)
-        viewFinder.addFrameProcessor(frameProcessor)
-        viewFinder.addCameraListener(cameraListener)
+        binding.viewFinder.setLifecycleOwner(viewLifecycleOwner)
+        binding.viewFinder.addFrameProcessor(frameProcessor)
+        binding.viewFinder.addCameraListener(cameraListener)
         observe(viewModel)
     }
 
-    private fun setupBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentViewfinderBinding? {
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun setupBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentViewfinderBinding {
         val binding = DataBindingUtil.inflate<FragmentViewfinderBinding>(
             inflater,
             R.layout.fragment_viewfinder,
@@ -55,14 +63,14 @@ class ViewfinderFragment :
     }
 
     private fun observe(viewModel: ViewfinderViewModel) {
-        viewModel.flash.observe(this, Observer {
+        viewModel.flash.observe(viewLifecycleOwner, Observer {
             when (it) {
-                true -> viewFinder.flash = Flash.TORCH
-                false -> viewFinder.flash = Flash.OFF
+                true -> binding.viewFinder.flash = Flash.TORCH
+                false -> binding.viewFinder.flash = Flash.OFF
             }
         })
-        viewModel.ocrElements.observe(this, Observer {
-            ocrOverlay.submitOcrElements(it)
+        viewModel.ocrElements.observe(viewLifecycleOwner, Observer {
+            binding.ocrOverlay.submitOcrElements(it)
         })
     }
 

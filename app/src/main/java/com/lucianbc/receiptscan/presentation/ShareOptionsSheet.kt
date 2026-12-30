@@ -5,32 +5,40 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.lucianbc.receiptscan.R
-import kotlinx.android.synthetic.main.share_options_layout.*
+import com.lucianbc.receiptscan.databinding.ShareOptionsLayoutBinding
 
 class ShareOptionsSheet : BottomSheetDialogFragment() {
+    private var _binding: ShareOptionsLayoutBinding? = null
+    private val binding get() = _binding!!
+
     var onTextOnly: (() -> Unit)? = null
     var onImageOnly: (() -> Unit)? = null
     var onBoth: (() -> Unit)? = null
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        return inflater.inflate(R.layout.share_options_layout, container, false)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = ShareOptionsLayoutBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        textOnlyOption.setOnClickListener {
+        binding.textOnlyOption.setOnClickListener {
             onTextOnly?.invoke()
             dismiss()
         }
-        imageOnlyOption.setOnClickListener {
+        binding.imageOnlyOption.setOnClickListener {
             onImageOnly?.invoke()
             dismiss()
         }
-        bothOption.setOnClickListener {
+        binding.bothOption.setOnClickListener {
             onBoth?.invoke()
             dismiss()
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     companion object {

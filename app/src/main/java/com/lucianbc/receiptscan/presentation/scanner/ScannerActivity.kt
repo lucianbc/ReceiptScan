@@ -16,7 +16,6 @@ import com.lucianbc.receiptscan.presentation.draft.DraftReviewActivity
 import com.lucianbc.receiptscan.presentation.Event
 import io.reactivex.Observable
 import io.reactivex.schedulers.Schedulers
-import kotlinx.android.synthetic.main.activity_scanner.*
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import pub.devrel.easypermissions.AfterPermissionGranted
@@ -28,21 +27,24 @@ class ScannerActivity :
     BaseActivity<ScannerViewModel>(ScannerViewModel::class.java),
     EasyPermissions.PermissionCallbacks {
 
+    private lateinit var binding: ActivityScannerBinding
+
     @Inject
     lateinit var eventBus: EventBus
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setupBinding()
-        import_image.setOnClickListener(importImage)
+        binding = setupBinding()
+        binding.importImage.setOnClickListener(importImage)
         observe(viewModel)
         checkCameraPermissions()
     }
 
-    private fun setupBinding() {
+    private fun setupBinding(): ActivityScannerBinding {
         val binding = setContentView<ActivityScannerBinding>(this, R.layout.activity_scanner)
         binding.viewModel = viewModel
         binding.lifecycleOwner = this
+        return binding
     }
 
     private fun observe(viewModel: ScannerViewModel) {
