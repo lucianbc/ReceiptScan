@@ -9,9 +9,9 @@ import com.google.firebase.ml.vision.text.FirebaseVisionTextRecognizer
 import com.lucianbc.receiptscan.domain.extract.OcrElement
 import com.lucianbc.receiptscan.domain.extract.OcrElements
 import com.lucianbc.receiptscan.domain.extract.Scannable
-import com.otaliastudios.cameraview.Frame
 import com.otaliastudios.cameraview.PictureResult
 import com.otaliastudios.cameraview.RxPictureResult
+import com.otaliastudios.cameraview.frame.Frame
 import io.reactivex.Observable
 import io.reactivex.schedulers.Schedulers
 import javax.inject.Inject
@@ -95,11 +95,11 @@ class ScannableFactory @Inject constructor(
     private fun Frame.firebaseImage(): FirebaseVisionImage {
         val metadata = FirebaseVisionImageMetadata.Builder()
             .setFormat(this.format)
-            .setRotation(this.rotation.rotation())
+            .setRotation(this.rotationToUser.rotation())
             .setHeight(this.size.height)
             .setWidth(this.size.width)
             .build()
-        return FirebaseVisionImage.fromByteArray(this.data, metadata)
+        return FirebaseVisionImage.fromByteArray(this.getData<ByteArray>(), metadata)
     }
 }
 

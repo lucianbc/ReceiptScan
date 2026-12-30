@@ -8,7 +8,7 @@ import androidx.lifecycle.toLiveData
 import com.lucianbc.receiptscan.domain.extract.ExtractUseCase
 import com.lucianbc.receiptscan.infrastructure.ScannableFactory
 import com.lucianbc.receiptscan.util.loge
-import com.otaliastudios.cameraview.Frame
+import com.otaliastudios.cameraview.frame.Frame
 import javax.inject.Inject
 
 class ViewfinderViewModel @Inject constructor(

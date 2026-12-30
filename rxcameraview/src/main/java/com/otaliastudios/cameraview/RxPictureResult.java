@@ -4,6 +4,9 @@ import android.graphics.Bitmap;
 import android.location.Location;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.otaliastudios.cameraview.controls.Facing;
+import com.otaliastudios.cameraview.controls.PictureFormat;
+import com.otaliastudios.cameraview.size.Size;
 import io.reactivex.Observable;
 
 import java.io.File;
@@ -19,12 +22,12 @@ public class RxPictureResult extends PictureResult {
     private final PictureResult pictureResult;
 
     public RxPictureResult(PictureResult pictureResult) {
+        super(new Stub());
         this.pictureResult = pictureResult;
     }
 
     public Observable<Bitmap> toBitmap(int maxWidth, int maxHeight) {
         return Observable.fromCallable(() -> {
-            System.out.println("Bitmap on " + Thread.currentThread().getName());
             Bitmap result = CameraUtils.decodeBitmap(pictureResult.getData(), maxWidth, maxHeight);
             if (result == null) {
                 throw new IllegalStateException("Picture cannot be converted to bitmap. Most probable Out Of Memory");
@@ -71,8 +74,9 @@ public class RxPictureResult extends PictureResult {
         return pictureResult.getData();
     }
 
+    @NonNull
     @Override
-    public int getFormat() {
+    public PictureFormat getFormat() {
         return pictureResult.getFormat();
     }
 

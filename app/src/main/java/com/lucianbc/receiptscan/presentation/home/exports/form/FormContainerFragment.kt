@@ -65,7 +65,7 @@ class FormContainerFragment(
             }
         })
 
-        binding.wormDotsIndicator.setViewPager(binding.exportOptionsPager)
+        binding.wormDotsIndicator.attachTo(binding.exportOptionsPager)
 
         binding.actionButton.setOnClickListener {
             if (viewModel.option.value == FormViewModel.Option.Next)

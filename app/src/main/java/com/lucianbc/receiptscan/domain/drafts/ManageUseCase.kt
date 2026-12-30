@@ -37,7 +37,7 @@ class ManageUseCase @AssistedInject constructor(
         .replay(1)
         .autoConnect()
 
-    override fun <T> update(newVal: T, mapper: (T, Draft) -> Draft): Completable {
+    override fun <T : Any> update(newVal: T, mapper: (T, Draft) -> Draft): Completable {
         return Observable.just(newVal)
             .zipWith(value.toObservable())
             .flatMap {

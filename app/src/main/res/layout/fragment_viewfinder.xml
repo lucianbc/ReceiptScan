@@ -16,7 +16,7 @@
                 app:cameraPreview="texture"
                 app:cameraAudio="off"
                 app:cameraGesturePinch="zoom"
-                app:cameraGestureTap="capture"
+                app:cameraGestureTap="takePicture"
                 app:cameraPlaySounds="false"
                 android:id="@+id/viewFinder"
         />
