@@ -61,5 +61,5 @@ fi
 trap 'if [ "$CREATED_PLACEHOLDER" = "1" ]; then rm -f "${REPO_ROOT}/app/google-services.json"; fi' EXIT
 (
   cd "${REPO_ROOT}"
-  ./gradlew :rxcameraview:assembleDebug :v2:assembleDebug :app:assembleDebug :app:testDebugUnitTest --no-daemon
+  ./gradlew :rxcameraview:assembleDebug :ui:testDebugUnitTest :ui:assembleDebug :app:assembleDebug :app:testDebugUnitTest --no-daemon
 )

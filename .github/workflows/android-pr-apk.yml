@@ -83,7 +83,7 @@ jobs:
       - name: Run unit tests and build debug APKs
         run: |
           chmod +x ./gradlew
-          ./gradlew :rxcameraview:assembleDebug :v2:assembleDebug :app:testDebugUnitTest :app:assembleDebug --no-daemon
+          ./gradlew :rxcameraview:assembleDebug :ui:testDebugUnitTest :ui:assembleDebug :app:testDebugUnitTest :app:assembleDebug --no-daemon
 
       - name: Prepare APK output
         id: apk
