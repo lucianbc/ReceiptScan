@@ -5,20 +5,30 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.lucianbc.receiptscan.BuildConfig
 import com.lucianbc.receiptscan.domain.model.ImagePath
 import com.lucianbc.receiptscan.domain.model.file
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.InputStream
 import javax.inject.Inject
 
-class ImagesDao @Inject constructor(
-    private val context: Context
+class ImagesDao internal constructor(
+    private val context: Context,
+    private val decodeStream: (InputStream) -> Bitmap?
 ) {
+    @Inject constructor(context: Context) : this(context, BitmapFactory::decodeStream)
+
     fun saveImage(image: Bitmap): String {
         val filename = ImagePath.random().value
-        context.openFileOutput(filename, Context.MODE_PRIVATE).use {
+        val compressed = context.openFileOutput(filename, Context.MODE_PRIVATE).use {
             image.compress(ImagePath.FORMAT, QUALITY, it)
+        }
+        if (!compressed) {
+            context.deleteFile(filename)
+            throw IOException("Failed to compress image to $filename")
         }
         return filename
     }
@@ -30,8 +40,9 @@ class ImagesDao @Inject constructor(
     fun readImage(path: String): Bitmap {
         val directory = context.filesDir
         val file = File(directory, path)
-        val inputStream = FileInputStream(file)
-        return BitmapFactory.decodeStream(inputStream)
+        return FileInputStream(file).use { inputStream ->
+            decodeStream(inputStream) ?: throw IOException("Failed to decode image at $path")
+        }
     }
 
     fun accessFile(path: ImagePath): Uri {
@@ -40,7 +51,7 @@ class ImagesDao @Inject constructor(
         if (!file.exists()) {
             throw FileNotFoundException("File at path $path does not exists in the internal storage")
         }
-        return FileProvider.getUriForFile(context, "com.lucianbc.receiptscan", file)
+        return FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
     }
 
     fun deleteImage(path: String) {
