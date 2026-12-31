@@ -96,7 +96,7 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
     }
 
     private fun makeResult(key: String, price: Float, element: OcrElement) {
-        val keyLowercase = element.text.toLowerCase()
+        val keyLowercase = element.text.lowercase()
         if (keyLowercase.contains(totalMarkRegex)) {
             keyPriceResults.add(
                 ResultObj.Total(
@@ -116,7 +116,7 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
     }
 
     private fun makeResult(keyElement: OcrElement, price: Float) {
-        val keyLowercase = keyElement.text.toLowerCase()
+        val keyLowercase = keyElement.text.lowercase()
         if (keyLowercase.contains(totalMarkRegex)) {
             keyPriceResults.add(
                 ResultObj.Total(
@@ -165,7 +165,7 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
 
     private sealed class ResultObj {
         class Total(val price: Float, val top: Int) : ResultObj()
-        class Product(val price: Float, name: String, val top: Int) : ResultObj() { val name = name.toUpperCase() }
+        class Product(val price: Float, name: String, val top: Int) : ResultObj() { val name = name.uppercase() }
     }
 
     companion object {

@@ -25,9 +25,9 @@ class MainActivity : DaggerAppCompatActivity() {
     lateinit var eventBus: EventBus
 
     @SuppressLint("PrivateResource")
-    private val inn = R.anim.mtrl_bottom_sheet_slide_in
+    private val inn = com.google.android.material.R.anim.mtrl_bottom_sheet_slide_in
     @SuppressLint("PrivateResource")
-    private val out = R.anim.mtrl_bottom_sheet_slide_out
+    private val out = com.google.android.material.R.anim.mtrl_bottom_sheet_slide_out
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

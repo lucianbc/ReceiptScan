@@ -143,7 +143,7 @@ private fun filterCurrencies(constraint: CharSequence?, items: List<Currency>): 
     return if (constraint == null || constraint.isEmpty())
         items
     else {
-        val const = constraint.toString().toLowerCase().trim()
-        items.filter { currency -> currency.currencyCode.toLowerCase().contains(const) }
+        val const = constraint.toString().lowercase().trim()
+        items.filter { currency -> currency.currencyCode.lowercase().contains(const) }
     }
 }

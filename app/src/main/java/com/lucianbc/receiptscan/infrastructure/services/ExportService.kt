@@ -48,7 +48,12 @@ class ExportService : DaggerService() {
 
     private fun notification(): Notification {
         val tapIntent = MainActivity.navIntent(this, HomePagerAdapter.EXPORT)
-        val pendingIntent = PendingIntent.getActivity(this, 0, tapIntent, 0)
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            tapIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         return NotificationCompat.Builder(this,
             CHANNEL_ID

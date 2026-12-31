@@ -87,7 +87,11 @@ class ScannerActivity :
 
     @AfterPermissionGranted(STORAGE_PERMISSION_REQUEST)
     private fun importWithPermission() {
-        val perm = Manifest.permission.READ_EXTERNAL_STORAGE
+        val perm = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
         if (EasyPermissions.hasPermissions(this, perm))
             browseGallery()
         else

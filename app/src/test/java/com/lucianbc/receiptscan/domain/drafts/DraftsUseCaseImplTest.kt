@@ -3,8 +3,8 @@ package com.lucianbc.receiptscan.domain.drafts
 import com.lucianbc.receiptscan.domain.extract.DraftId
 import com.lucianbc.receiptscan.domain.collect.CollectingOption
 import com.lucianbc.receiptscan.domain.collect.ReceiptCollector
-import com.nhaarman.mockitokotlin2.doReturn
-import com.nhaarman.mockitokotlin2.mock
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 import io.reactivex.Flowable
 import org.junit.Assert.assertEquals
 import org.junit.Before
