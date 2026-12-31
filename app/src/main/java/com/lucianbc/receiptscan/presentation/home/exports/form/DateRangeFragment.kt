@@ -1,6 +1,5 @@
 package com.lucianbc.receiptscan.presentation.home.exports.form
 
-
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -10,14 +9,21 @@ import com.lucianbc.receiptscan.databinding.FragmentDateRangeBinding
 import com.squareup.timessquare.CalendarPickerView
 import java.util.*
 
-class DateRangeFragment
-    : BaseFragment<FormViewModel>(FormViewModel::class.java) {
+internal fun extractDateRange(dates: List<Date>): Pair<Date, Date>? {
+    if (dates.isEmpty()) return null
+    val sorted = dates.sorted()
+    return sorted.first() to sorted.last()
+}
+
+class DateRangeFragment :
+    BaseFragment<FormViewModel>(FormViewModel::class.java) {
 
     private var _binding: FragmentDateRangeBinding? = null
     private val binding get() = _binding!!
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         initParentViewModel()
@@ -52,13 +58,12 @@ class DateRangeFragment
             .withSelectedDates(viewModel.range())
 
         fun List<Date>.setRange() {
-            if (isEmpty()) return
-            val (first, last) = this.sorted().let { it.first() to it.last() }
-            viewModel.firstDate.value = first
-            viewModel.lastDate.value = last
+            val range = extractDateRange(this)
+            viewModel.firstDate.value = range?.first
+            viewModel.lastDate.value = range?.second
         }
 
-        binding.rangePicker.setOnDateSelectedListener(object: CalendarPickerView.OnDateSelectedListener {
+        binding.rangePicker.setOnDateSelectedListener(object : CalendarPickerView.OnDateSelectedListener {
             override fun onDateSelected(date: Date?) =
                 binding.rangePicker.selectedDates.setRange()
 

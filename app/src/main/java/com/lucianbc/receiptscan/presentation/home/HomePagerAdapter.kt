@@ -12,16 +12,16 @@ import com.lucianbc.receiptscan.presentation.home.settings.SettingsFragment
 @SuppressLint("WrongConstant")
 class HomePagerAdapter(fm: FragmentManager) :
     FragmentStatePagerAdapter(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
-    private val fragmentList = listOf(
-        ExportFragment(),
-        DraftsFragment(),
-        ReceiptsFragment(),
-        SettingsFragment()
-    )
 
-    override fun getItem(position: Int): Fragment = fragmentList[position]
+    override fun getItem(position: Int): Fragment = when (position) {
+        Page.EXPORT.position -> ExportFragment()
+        Page.DRAFTS.position -> DraftsFragment()
+        Page.RECEIPTS.position -> ReceiptsFragment()
+        Page.SETTINGS.position -> SettingsFragment()
+        else -> throw IndexOutOfBoundsException("Invalid page position: $position")
+    }
 
-    override fun getCount(): Int = fragmentList.size
+    override fun getCount(): Int = Page.values().size
 
     enum class Page(val position: Int) {
         EXPORT(0),
