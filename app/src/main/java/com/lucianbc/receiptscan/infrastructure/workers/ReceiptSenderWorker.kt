@@ -13,8 +13,9 @@ import com.lucianbc.receiptscan.domain.model.ImagePath
 import com.lucianbc.receiptscan.infrastructure.dao.ImagesDao
 import com.lucianbc.receiptscan.util.loge
 import com.lucianbc.receiptscan.util.logi
-import com.squareup.inject.assisted.Assisted
-import com.squareup.inject.assisted.AssistedInject
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import javax.inject.Inject
 
 class ReceiptSenderWorker @AssistedInject constructor(
@@ -97,7 +98,7 @@ class ReceiptSenderWorker @AssistedInject constructor(
         }
     }
 
-    @AssistedInject.Factory
+    @AssistedFactory
     interface Factory : ChildWorkerFactory {
         override fun create(appContext: Context, workParams: WorkerParameters): ReceiptSenderWorker
     }

@@ -4,8 +4,9 @@ import com.lucianbc.receiptscan.domain.extract.rules.show
 import com.lucianbc.receiptscan.domain.model.ImagePath
 import com.lucianbc.receiptscan.util.show
 import com.lucianbc.receiptscan.util.takeSingle
-import com.squareup.inject.assisted.Assisted
-import com.squareup.inject.assisted.AssistedInject
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import io.reactivex.Flowable
 import io.reactivex.Single
 
@@ -32,7 +33,7 @@ class ManageReceiptUseCase @AssistedInject constructor(
         return lines.joinToString("\n")
     }
 
-    @AssistedInject.Factory
+    @AssistedFactory
     interface Factory {
         fun create(source: Flowable<Receipt>): ManageReceiptUseCase
     }

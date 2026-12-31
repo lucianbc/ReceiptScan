@@ -9,20 +9,21 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
+import com.lucianbc.receiptscan.databinding.EditableItemLayoutBinding
 import com.lucianbc.receiptscan.domain.drafts.Product
 import com.lucianbc.receiptscan.util.Callback
-import kotlinx.android.synthetic.main.editable_item_layout.view.*
 
 class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
     var onItemEdit: Callback<Product>? = null
     var onItemSwipe: Callback<Product>? = null
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val view = LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.editable_item_layout, parent, false)
-        return Holder(view, onItemEdit)
+        val binding = EditableItemLayoutBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
+        return Holder(binding, onItemEdit)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -49,22 +50,22 @@ class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
     }
 
     class Holder(
-        val view: View,
+        private val binding: EditableItemLayoutBinding,
         private val onItemEdit: Callback<Product>?
-    ): RecyclerView.ViewHolder(view) {
+    ): RecyclerView.ViewHolder(binding.root) {
         private val editable = Editable.Factory.getInstance()
         var productEntity: Product? = null
             set(value) {
                 field = value
-                view.itemName.text = value?.let { editable.newEditable(it.name) }
-                view.itemPrice.text = value?.let { editable.newEditable(it.price.toString()) }
-                view.itemName.addTextChangedListener {
+                binding.itemName.text = value?.let { editable.newEditable(it.name) }
+                binding.itemPrice.text = value?.let { editable.newEditable(it.price.toString()) }
+                binding.itemName.addTextChangedListener {
                     value?.apply {
                         name = it.toString()
                         onItemEdit?.invoke(this)
                     }
                 }
-                view.itemPrice.addTextChangedListener {
+                binding.itemPrice.addTextChangedListener {
                     it.toString().toFloatOrNull()?.let { np ->
                         value?.apply {
                             price = np

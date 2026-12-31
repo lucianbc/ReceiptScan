@@ -4,7 +4,7 @@ import android.os.Parcelable
 import androidx.room.Relation
 import com.lucianbc.receiptscan.domain.model.Category
 import com.lucianbc.receiptscan.infrastructure.entities.ProductEntity
-import kotlinx.android.parcel.Parcelize
+import kotlinx.parcelize.Parcelize
 import java.util.*
 
 @Suppress("DataClassPrivateConstructor")

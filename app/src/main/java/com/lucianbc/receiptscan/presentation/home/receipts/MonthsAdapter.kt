@@ -6,8 +6,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
-import kotlinx.android.synthetic.main.home_month_layout.view.*
+import com.lucianbc.receiptscan.databinding.HomeMonthLayoutBinding
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -16,9 +15,8 @@ class MonthsAdapter : ListAdapter<Date, MonthsAdapter.Holder>(Diff()) {
         getItem(position)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.home_month_layout, parent, false)
+        HomeMonthLayoutBinding
+            .inflate(LayoutInflater.from(parent.context), parent, false)
             .let(::Holder)
 
     override fun onBindViewHolder(holder: Holder, position: Int) =
@@ -31,11 +29,11 @@ class MonthsAdapter : ListAdapter<Date, MonthsAdapter.Holder>(Diff()) {
 
     private val now = Date()
 
-    inner class Holder(val view: View) : RecyclerView.ViewHolder(view) {
+    inner class Holder(private val binding: HomeMonthLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
         var item: Date? = null
             set(value) {
                 field = value
-                view.monthItemText.text = value?.format()
+                binding.monthItemText.text = value?.format()
             }
     }
 

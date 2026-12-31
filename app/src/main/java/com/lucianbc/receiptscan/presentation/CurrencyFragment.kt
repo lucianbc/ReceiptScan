@@ -12,23 +12,25 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
-import kotlinx.android.synthetic.main.currency_item_layout.view.*
-import kotlinx.android.synthetic.main.fragment_currency.*
+import com.lucianbc.receiptscan.databinding.CurrencyItemLayoutBinding
+import com.lucianbc.receiptscan.databinding.FragmentCurrencyBinding
 import java.util.*
 
 class CurrencyFragment(
     private val callback: (Currency) -> Unit
 ) : Fragment() {
 
+    private var _binding: FragmentCurrencyBinding? = null
+    private val binding get() = _binding!!
     private lateinit var currenciesAdapter: CurrencyAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.fragment_currency, container, false)
+    ): View {
+        _binding = FragmentCurrencyBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -37,17 +39,22 @@ class CurrencyFragment(
             callback.invoke(it)
             fragmentManager?.popBackStack()
         }
-        currenciesList.apply {
+        binding.currenciesList.apply {
             adapter = currenciesAdapter
             layoutManager = LinearLayoutManager(activity)
         }
-        (currencyToolbar.menu.getItem(0).actionView as SearchView).apply(::initSearch)
-        currencyToolbar.apply {
+        (binding.currencyToolbar.menu.getItem(0).actionView as SearchView).apply(::initSearch)
+        binding.currencyToolbar.apply {
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
             setNavigationOnClickListener {
                 activity?.onBackPressed()
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun initSearch(view: SearchView) {
@@ -83,10 +90,12 @@ private class CurrencyAdapter(private val callback: ((Currency) -> Unit))
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val view = LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.currency_item_layout, parent, false)
-        return Holder(view)
+        val binding = CurrencyItemLayoutBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
+        return Holder(binding)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -94,13 +103,13 @@ private class CurrencyAdapter(private val callback: ((Currency) -> Unit))
         holder.item = element
     }
 
-    inner class Holder(val view: View) : RecyclerView.ViewHolder(view) {
+    inner class Holder(private val binding: CurrencyItemLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
         var item : Currency? = null
             set(value) {
                 field = value
-                view.currencyCode.text = value?.currencyCode
-                view.currencyName.text = value?.displayName
-                view.setOnClickListener { value?.let { callback.invoke(value) } }
+                binding.currencyCode.text = value?.currencyCode
+                binding.currencyName.text = value?.displayName
+                binding.root.setOnClickListener { value?.let { callback.invoke(value) } }
             }
     }
 

@@ -6,9 +6,8 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
+import com.lucianbc.receiptscan.databinding.DraftItemLayoutBinding
 import com.lucianbc.receiptscan.domain.drafts.DraftListItem
-import kotlinx.android.synthetic.main.draft_item_layout.view.*
 
 typealias DraftItemClick = ((DraftListItem) -> Unit)
 
@@ -17,11 +16,13 @@ class DraftsAdapter(private val itemCallback: DraftItemClick) : ListAdapter<Draf
 ) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DraftItemViewHolder {
-        val view = LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.draft_item_layout, parent, false)
+        val binding = DraftItemLayoutBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
 
-        return DraftItemViewHolder(view)
+        return DraftItemViewHolder(binding)
     }
 
     override fun onBindViewHolder(holder: DraftItemViewHolder, position: Int) {
@@ -41,10 +42,11 @@ class DraftsAdapter(private val itemCallback: DraftItemClick) : ListAdapter<Draf
     }
 }
 
-class DraftItemViewHolder(val view: View) : RecyclerView.ViewHolder(view) {
+class DraftItemViewHolder(private val binding: DraftItemLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
+    val view: View get() = binding.root
     var item: DraftListItem? = null
         set(value) {
             field = value
-            view.draftItemTitle.text = "${value?.creationTimestamp}"
+            binding.draftItemTitle.text = "${value?.creationTimestamp}"
         }
 }

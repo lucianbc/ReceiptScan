@@ -12,7 +12,6 @@ import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentFormContainerBinding
 import com.lucianbc.receiptscan.domain.export.ExportException
 import com.lucianbc.receiptscan.domain.export.Session
-import kotlinx.android.synthetic.main.fragment_form_container.*
 
 
 class FormContainerFragment(
@@ -20,18 +19,22 @@ class FormContainerFragment(
 )
     : BaseFragment<FormViewModel>(FormViewModel::class.java) {
 
+    private var _binding: FragmentFormContainerBinding? = null
+    private val binding get() = _binding!!
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initParentViewModel()
-        return setupBinding(inflater, container)?.root
+        _binding = setupBinding(inflater, container)
+        return binding.root
     }
 
     private fun setupBinding(
         inflater: LayoutInflater,
         container: ViewGroup?
-    ): FragmentFormContainerBinding? {
+    ): FragmentFormContainerBinding {
         val binding = DataBindingUtil.inflate<FragmentFormContainerBinding>(
             inflater,
             R.layout.fragment_form_container,
@@ -46,10 +49,10 @@ class FormContainerFragment(
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val adapter = OptionsAdapter(fragmentManager!!)
-        exportOptionsPager.offscreenPageLimit = adapter.count
-        exportOptionsPager.adapter = adapter
+        binding.exportOptionsPager.offscreenPageLimit = adapter.count
+        binding.exportOptionsPager.adapter = adapter
 
-        exportOptionsPager.addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
+        binding.exportOptionsPager.addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
             override fun onPageScrollStateChanged(state: Int) {
             }
 
@@ -62,11 +65,11 @@ class FormContainerFragment(
             }
         })
 
-        wormDotsIndicator.setViewPager(exportOptionsPager)
+        binding.wormDotsIndicator.setViewPager(binding.exportOptionsPager)
 
-        actionButton.setOnClickListener {
+        binding.actionButton.setOnClickListener {
             if (viewModel.option.value == FormViewModel.Option.Next)
-                exportOptionsPager.currentItem = exportOptionsPager.currentItem + 1
+                binding.exportOptionsPager.currentItem = binding.exportOptionsPager.currentItem + 1
             else {
                 try {
                     viewModel.validateInput().let(callback::invoke)
@@ -75,9 +78,14 @@ class FormContainerFragment(
                 }
             }
         }
-        closeFormBtn.setOnClickListener {
+        binding.closeFormBtn.setOnClickListener {
             fragmentManager?.popBackStack()
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     companion object {

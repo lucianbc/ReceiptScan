@@ -6,18 +6,20 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import com.lucianbc.receiptscan.R
+import com.lucianbc.receiptscan.databinding.ActivityMainBinding
 import com.lucianbc.receiptscan.presentation.Event
 import com.lucianbc.receiptscan.presentation.CategoryFragment
 import com.lucianbc.receiptscan.presentation.CurrencyFragment
 import com.lucianbc.receiptscan.presentation.home.exports.form.FormContainerFragment
 import com.lucianbc.receiptscan.presentation.scanner.ScannerActivity
 import dagger.android.support.DaggerAppCompatActivity
-import kotlinx.android.synthetic.main.activity_main.*
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import javax.inject.Inject
 
 class MainActivity : DaggerAppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
 
     @Inject
     lateinit var eventBus: EventBus
@@ -29,7 +31,8 @@ class MainActivity : DaggerAppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
         initAdapter()
         initButtons()
     }
@@ -41,21 +44,21 @@ class MainActivity : DaggerAppCompatActivity() {
 
         supportFragmentManager.apply {
             HomePagerAdapter(this).also {
-                pager.adapter = it
-                pager.currentItem = page.position
+                binding.pager.adapter = it
+                binding.pager.currentItem = page.position
             }
         }
     }
 
     private fun initButtons() {
-        drafts_btn.setOnClickListener { setView(HomePagerAdapter.DRAFTS) }
-        export_btn.setOnClickListener { setView(HomePagerAdapter.EXPORT) }
-        receipts_btn.setOnClickListener { setView(HomePagerAdapter.RECEIPTS) }
-        settings_btn.setOnClickListener { setView(HomePagerAdapter.SETTINGS) }
-        scanner_button.setOnClickListener { goToScanner() }
+        binding.draftsBtn.setOnClickListener { setView(HomePagerAdapter.DRAFTS) }
+        binding.exportBtn.setOnClickListener { setView(HomePagerAdapter.EXPORT) }
+        binding.receiptsBtn.setOnClickListener { setView(HomePagerAdapter.RECEIPTS) }
+        binding.settingsBtn.setOnClickListener { setView(HomePagerAdapter.SETTINGS) }
+        binding.scannerButton.setOnClickListener { goToScanner() }
     }
 
-    private fun setView(page: HomePagerAdapter.Page) = pager.setCurrentItem(page.position, false)
+    private fun setView(page: HomePagerAdapter.Page) = binding.pager.setCurrentItem(page.position, false)
 
     private fun goToScanner() {
         val intent = ScannerActivity.navIntent(this)

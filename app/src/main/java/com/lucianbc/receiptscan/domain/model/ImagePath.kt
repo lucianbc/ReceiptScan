@@ -4,7 +4,8 @@ import android.graphics.Bitmap
 import java.io.File
 import java.util.*
 
-inline class ImagePath(val value: String) {
+@JvmInline
+value class ImagePath(val value: String) {
     override fun toString(): String = value
 
     companion object ImagePath {

@@ -11,7 +11,6 @@ import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseActivity
 import com.lucianbc.receiptscan.presentation.CategoryFragment
 import com.lucianbc.receiptscan.presentation.CurrencyFragment
-import kotlinx.android.synthetic.main.fragment_draft.*
 
 class DraftReviewActivity
     : BaseActivity<DraftViewModel>(DraftViewModel::class.java) {
@@ -49,13 +48,13 @@ class DraftReviewActivity
     }
 
     private fun setupButtons() {
-        imageBtn.setOnClickListener(showAnnotationsListener)
-        deleteBtn.setOnClickListener(discardListener)
-        saveBtn.setOnClickListener(validateListener)
+        findViewById<View>(R.id.imageBtn).setOnClickListener(showAnnotationsListener)
+        findViewById<View>(R.id.deleteBtn).setOnClickListener(discardListener)
+        findViewById<View>(R.id.saveBtn).setOnClickListener(validateListener)
 
-        editCurrencyBtn.setOnClickListener(showCurrencies)
+        findViewById<View>(R.id.editCurrencyBtn).setOnClickListener(showCurrencies)
 
-        categoryImage.setOnClickListener(showCategories)
+        findViewById<View>(R.id.categoryImage).setOnClickListener(showCategories)
     }
 
     private val showAnnotationsListener by lazy { View.OnClickListener(

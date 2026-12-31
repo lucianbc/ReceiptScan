@@ -3,10 +3,11 @@ package com.lucianbc.receiptscan.presentation.home.receipts
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
+import android.widget.TextView
+import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.presentation.components.Centering
 import com.lucianbc.receiptscan.presentation.components.HorizontalCarousel
 import com.lucianbc.receiptscan.presentation.components.washedToBlackTextTransform
-import kotlinx.android.synthetic.main.home_currency_layout.view.*
 import java.util.*
 
 class CurrenciesCarousel(
@@ -37,7 +38,7 @@ class CurrenciesCarousel(
 
     override fun applyTransform(child: View, gaussianFactor: Double) {
         washedToBlackTextTransform(
-            child.currencyItemText,
+            child.findViewById<TextView>(R.id.currencyItemText),
             gaussianFactor.toFloat(),
             context
         )

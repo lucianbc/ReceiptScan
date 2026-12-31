@@ -11,21 +11,23 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentDraftBinding
-import kotlinx.android.synthetic.main.fragment_draft.*
 import java.util.*
 
 class DraftFragment
     : BaseFragment<DraftViewModel>(DraftViewModel::class.java) {
 
+    private var _binding: FragmentDraftBinding? = null
+    private val binding get() = _binding!!
     private lateinit var itemsAdapter: ItemsAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initParentViewModel()
-        return setupBinding(inflater, container)?.root
+        _binding = setupBinding(inflater, container)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -35,9 +37,14 @@ class DraftFragment
         setupActions()
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun setupBinding(
         inflater: LayoutInflater, container: ViewGroup?
-    ): FragmentDraftBinding? {
+    ): FragmentDraftBinding {
         val binding = DataBindingUtil.inflate<FragmentDraftBinding>(
             inflater,
             R.layout.fragment_draft,
@@ -50,8 +57,8 @@ class DraftFragment
     }
 
     private fun setupActions() {
-        editDateBtn.setOnClickListener { openDateDialog(viewModel.date.value) }
-        addProductBtn.setOnClickListener { viewModel.createProduct() }
+        binding.editDateBtn.setOnClickListener { openDateDialog(viewModel.date.value) }
+        binding.addProductBtn.setOnClickListener { viewModel.createProduct() }
     }
 
     private fun setupAdapter() {
@@ -63,11 +70,11 @@ class DraftFragment
                 viewModel.deleteProduct(it)
             }
         }
-        draftItems.apply {
+        binding.draftItems.apply {
             layoutManager = LinearLayoutManager(activity)
             adapter = itemsAdapter
         }
-        itemsAdapter.bindSwipe(draftItems)
+        itemsAdapter.bindSwipe(binding.draftItems)
     }
 
     private fun observe(viewModel: DraftViewModel) {

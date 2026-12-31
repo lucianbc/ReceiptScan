@@ -5,20 +5,23 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.lifecycle.Observer
-import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseFragment
+import com.lucianbc.receiptscan.databinding.FragmentAnnotationsBinding
 import com.lucianbc.receiptscan.presentation.service.swapImageBitmap
-import kotlinx.android.synthetic.main.fragment_annotations.*
 
 class ReceiptImageFragment
     : BaseFragment<DraftViewModel>(DraftViewModel::class.java) {
+    private var _binding: FragmentAnnotationsBinding? = null
+    private val binding get() = _binding!!
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initParentViewModel()
-        return inflater.inflate(R.layout.fragment_annotations, container, false)
+        _binding = FragmentAnnotationsBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -26,9 +29,14 @@ class ReceiptImageFragment
         observe(viewModel)
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
     private fun observe(viewModel: DraftViewModel) {
         viewModel.receiptImage.observe(viewLifecycleOwner, Observer {
-            receiptView.swapImageBitmap(it)
+            binding.receiptView.swapImageBitmap(it)
         })
     }
 }

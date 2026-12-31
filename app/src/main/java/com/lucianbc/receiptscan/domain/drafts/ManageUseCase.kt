@@ -3,8 +3,9 @@ package com.lucianbc.receiptscan.domain.drafts
 import com.lucianbc.receiptscan.domain.extract.DraftId
 import com.lucianbc.receiptscan.domain.collect.CollectingOption
 import com.lucianbc.receiptscan.domain.collect.ReceiptCollector
-import com.squareup.inject.assisted.Assisted
-import com.squareup.inject.assisted.AssistedInject
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import io.reactivex.BackpressureStrategy
 import io.reactivex.Completable
 import io.reactivex.Flowable
@@ -81,7 +82,7 @@ class ManageUseCase @AssistedInject constructor(
         }
     }
 
-    @AssistedInject.Factory
+    @AssistedFactory
     interface Factory {
         fun create(draftId: DraftId, source: Flowable<Draft>): ManageUseCase
     }

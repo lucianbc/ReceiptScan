@@ -13,23 +13,25 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
+import com.lucianbc.receiptscan.databinding.CategoryItemLayoutBinding
+import com.lucianbc.receiptscan.databinding.FragmentCategoryBinding
 import com.lucianbc.receiptscan.domain.model.Category
-import kotlinx.android.synthetic.main.category_item_layout.view.*
-import kotlinx.android.synthetic.main.fragment_category.*
 
 
 class CategoryFragment(
     private val callback: (Category) -> Unit
 ) : Fragment() {
 
+    private var _binding: FragmentCategoryBinding? = null
+    private val binding get() = _binding!!
     private lateinit var _adapter: CategoryAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.fragment_category, container, false)
+    ): View {
+        _binding = FragmentCategoryBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -38,18 +40,23 @@ class CategoryFragment(
             callback.invoke(it)
             fragmentManager?.popBackStack()
         }
-        categoriesList.apply {
+        binding.categoriesList.apply {
             adapter = _adapter
             layoutManager = GridLayoutManager(activity, 2)
         }
-        (categoryToolbar.menu.getItem(0).actionView as SearchView)
+        (binding.categoryToolbar.menu.getItem(0).actionView as SearchView)
             .apply(::initSearch)
-        categoryToolbar.apply {
+        binding.categoryToolbar.apply {
             setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
             setNavigationOnClickListener {
                 activity?.onBackPressed()
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun initSearch(view: SearchView) {
@@ -86,10 +93,12 @@ private class CategoryAdapter(
     private fun submitWithoutSave(list: List<Category>?) = super.submitList(list)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val view = LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.category_item_layout, parent, false)
-        return Holder(view)
+        val binding = CategoryItemLayoutBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
+        return Holder(binding)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -110,16 +119,16 @@ private class CategoryAdapter(
         }
     }
 
-    inner class Holder(val view: View) : RecyclerView.ViewHolder(view) {
+    inner class Holder(private val binding: CategoryItemLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
         var item : Category? = null
             set(value) {
                 field = value
                 value?.let {
-                    view.setOnClickListener {
+                    binding.root.setOnClickListener {
                         value.let(callback)
                     }
-                    view.categoryName.text = value.displayName
-                    view.categoryIc.setImageResource(value.icon)
+                    binding.categoryName.text = value.displayName
+                    binding.categoryIc.setImageResource(value.icon)
                 }
             }
     }

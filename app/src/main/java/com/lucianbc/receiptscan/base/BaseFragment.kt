@@ -2,7 +2,6 @@ package com.lucianbc.receiptscan.base
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProviders
 import dagger.android.support.DaggerFragment
 import javax.inject.Inject
 
@@ -15,14 +14,10 @@ abstract class BaseFragment<VM : ViewModel> (
     protected lateinit var viewModel: VM
 
     protected fun initViewModel() {
-        viewModel = ViewModelProviders
-            .of(this, viewModelFactory)
-            .get(vm)
+        viewModel = ViewModelProvider(this, viewModelFactory).get(vm)
     }
 
     protected fun initParentViewModel() {
-        viewModel = ViewModelProviders
-            .of(activity!!, viewModelFactory)
-            .get(vm)
+        viewModel = ViewModelProvider(requireActivity(), viewModelFactory).get(vm)
     }
 }

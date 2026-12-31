@@ -11,10 +11,12 @@ import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentReceiptsBinding
 import com.lucianbc.receiptscan.presentation.receipt.ReceiptActivity
-import kotlinx.android.synthetic.main.fragment_receipts.*
 
 class ReceiptsFragment :
     BaseFragment<ReceiptsViewModel>(ReceiptsViewModel::class.java) {
+
+    private var _binding: FragmentReceiptsBinding? = null
+    private val binding get() = _binding!!
 
     private val receiptsAdapter = ReceiptsAdapter {
         ReceiptActivity.navIntent(activity!!, it.id).apply(::startActivity)
@@ -24,9 +26,10 @@ class ReceiptsFragment :
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         initViewModel()
-        return setupBinding(inflater, container)?.root
+        _binding = setupBinding(inflater, container)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -36,7 +39,12 @@ class ReceiptsFragment :
         observe(viewModel)
     }
 
-    private fun setupBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentReceiptsBinding? {
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun setupBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentReceiptsBinding {
         val binding = DataBindingUtil.inflate<FragmentReceiptsBinding>(
             inflater,
             R.layout.fragment_receipts,
@@ -50,22 +58,22 @@ class ReceiptsFragment :
     }
 
     private fun setupAdapter() {
-        receiptsList.apply {
+        binding.receiptsList.apply {
             layoutManager = LinearLayoutManager(activity)
             adapter = receiptsAdapter
         }
     }
 
     private fun setupViews() {
-        currenciesCarousel.apply {
+        binding.currenciesCarousel.apply {
             initialize()
             onCurrencyChanged = viewModel::fetchForCurrency
         }
-        monthsCarousel.apply{
+        binding.monthsCarousel.apply{
             initialize()
             onMonthChanged = viewModel::fetchForMonth
         }
-        categoriesCarousel.apply {
+        binding.categoriesCarousel.apply {
             initialize()
             onGroupChanged = viewModel::fetchForSpendingGroup
         }
@@ -76,13 +84,13 @@ class ReceiptsFragment :
             receiptsAdapter.submitList(it)
         })
         viewModel.availableCurrencies.observe(viewLifecycleOwner, Observer {
-            currenciesCarousel.submitList(it)
+            binding.currenciesCarousel.submitList(it)
         })
         viewModel.availableMonths.observe(viewLifecycleOwner, Observer {
-            monthsCarousel.submitList(it)
+            binding.monthsCarousel.submitList(it)
         })
         viewModel.categories.observe(viewLifecycleOwner, Observer {
-            categoriesCarousel.submitList(it)
+            binding.categoriesCarousel.submitList(it)
         })
     }
 }

@@ -6,19 +6,20 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.lucianbc.receiptscan.R
+import com.lucianbc.receiptscan.databinding.ReceiptListItemLayoutBinding
 import com.lucianbc.receiptscan.domain.receipts.ReceiptListItem
-import kotlinx.android.synthetic.main.receipt_list_item_layout.view.*
 
 class ReceiptsAdapter(private val callback: (ReceiptListItem) -> Unit) :
     ListAdapter<ReceiptListItem, ReceiptsAdapter.Holder>(Diff()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val view = LayoutInflater
-            .from(parent.context)
-            .inflate(R.layout.receipt_list_item_layout, parent, false)
+        val binding = ReceiptListItemLayoutBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
 
-        return Holder(view)
+        return Holder(binding)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -36,13 +37,13 @@ class ReceiptsAdapter(private val callback: (ReceiptListItem) -> Unit) :
     }
 
 
-    inner class Holder(val view: View) : RecyclerView.ViewHolder(view) {
+    inner class Holder(private val binding: ReceiptListItemLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
         var item: ReceiptListItem? = null
             set(value) {
                 field = value
                 value?.let {
-                    view.receiptMerchant.text = value.merchantName
-                    view.setOnClickListener { callback.invoke(value) }
+                    binding.receiptMerchant.text = value.merchantName
+                    binding.root.setOnClickListener { callback.invoke(value) }
                 }
             }
     }

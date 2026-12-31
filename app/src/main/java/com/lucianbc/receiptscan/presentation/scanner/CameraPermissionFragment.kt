@@ -7,21 +7,30 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import com.lucianbc.receiptscan.R
-import kotlinx.android.synthetic.main.fragment_camera_permission.*
+import com.lucianbc.receiptscan.databinding.FragmentCameraPermissionBinding
 import pub.devrel.easypermissions.EasyPermissions
 
 class CameraPermissionFragment : Fragment() {
-    override fun onActivityCreated(savedInstanceState: Bundle?) {
-        super.onActivityCreated(savedInstanceState)
-        allowCameraBtn.setOnClickListener(requestPermission)
-    }
+    private var _binding: FragmentCameraPermissionBinding? = null
+    private val binding get() = _binding!!
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.fragment_camera_permission, container, false)
+    ): View {
+        _binding = FragmentCameraPermissionBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.allowCameraBtn.setOnClickListener(requestPermission)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private val requestPermission = View.OnClickListener {
