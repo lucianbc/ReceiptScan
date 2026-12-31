@@ -31,16 +31,6 @@ allprojects {
         google()
         mavenCentral()
         maven { url 'https://jitpack.io' }
-        // Temporary archive mirror for legacy JCenter-only deps removed in the dependency upgrade PR
-        maven {
-            url 'https://maven.aliyun.com/repository/jcenter'
-            content {
-                includeGroup 'com.savvi.datepicker'
-                includeGroup 'com.amitshekhar.android'
-                includeGroup 'com.tbuonomo.andrui'
-                includeGroup 'com.otaliastudios'
-            }
-        }
     }
 }
 

@@ -13,7 +13,7 @@ interface DraftsUseCase {
     interface Manage {
         val value: Flowable<Draft>
         val image: Flowable<Bitmap>
-        fun <T> update(newVal: T, mapper: (T, Draft) -> Draft): Completable
+        fun <T : Any> update(newVal: T, mapper: (T, Draft) -> Draft): Completable
         fun delete(): Completable
         fun moveToValid(): Completable
         fun createProduct(): Single<Product>

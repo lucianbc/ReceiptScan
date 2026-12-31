@@ -7,13 +7,12 @@
         android:paddingBottom="56dp"
 >
 
-    <com.savvi.rangedatepicker.CalendarPickerView
+    <com.squareup.timessquare.CalendarPickerView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:id="@+id/rangePicker"
             android:scrollbarStyle="outsideOverlay"
             android:clipToPadding="false"
-            app:tsquare_orientation_horizontal="false"
     />
 
 </FrameLayout>

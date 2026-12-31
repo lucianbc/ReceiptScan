@@ -11,9 +11,9 @@ import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentViewfinderBinding
 import com.lucianbc.receiptscan.presentation.Event
 import com.otaliastudios.cameraview.CameraListener
-import com.otaliastudios.cameraview.Flash
-import com.otaliastudios.cameraview.FrameProcessor
 import com.otaliastudios.cameraview.PictureResult
+import com.otaliastudios.cameraview.controls.Flash
+import com.otaliastudios.cameraview.frame.FrameProcessor
 import org.greenrobot.eventbus.EventBus
 import javax.inject.Inject
 

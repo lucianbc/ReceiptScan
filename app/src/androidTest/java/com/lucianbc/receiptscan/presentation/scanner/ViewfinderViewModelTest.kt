@@ -60,11 +60,14 @@ class ViewfinderViewModelTest {
         val lifecycle = LifecycleRegistry(lifecycleOwner)
         lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
+        val owner = object : LifecycleOwner {
+            override val lifecycle: Lifecycle = lifecycle
+        }
         viewModel.ocrElements
-            .observe({ lifecycle }, {
+            .observe(owner) {
                 print("Finished: ")
                 println(it.joinToString(" ") { t -> t.text }.subSequence(0, 10))
-            })
+            }
         for (i in 1..200) {
             val bmp = dummyImageData()
             viewModel.processImage(bmp)

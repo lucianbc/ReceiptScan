@@ -58,7 +58,7 @@ class StartSnapHelper : LinearSnapHelper() {
         return helper.getDecoratedStart(this) // - mgr.getLeftDecorationWidth(this)
     }
 
-    override fun createScroller(layoutManager: RecyclerView.LayoutManager?): RecyclerView.SmoothScroller? {
+    override fun createScroller(layoutManager: RecyclerView.LayoutManager): RecyclerView.SmoothScroller? {
         if (layoutManager !is RecyclerView.SmoothScroller.ScrollVectorProvider)
             return super.createScroller(layoutManager)
         val context = context ?: return null

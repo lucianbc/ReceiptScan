@@ -7,8 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import com.lucianbc.receiptscan.base.BaseFragment
 import com.lucianbc.receiptscan.databinding.FragmentDateRangeBinding
-import com.savvi.rangedatepicker.CalendarPickerView
-import java.text.SimpleDateFormat
+import com.squareup.timessquare.CalendarPickerView
 import java.util.*
 
 class DateRangeFragment
@@ -48,11 +47,12 @@ class DateRangeFragment
             return listOf(first, last)
         }
 
-        binding.rangePicker.init(lastYear, nextYear, SimpleDateFormat("MMMM, YYYY", Locale.getDefault()))
+        binding.rangePicker.init(lastYear, nextYear)
             .inMode(CalendarPickerView.SelectionMode.RANGE)
             .withSelectedDates(viewModel.range())
 
         fun List<Date>.setRange() {
+            if (isEmpty()) return
             val (first, last) = this.sorted().let { it.first() to it.last() }
             viewModel.firstDate.value = first
             viewModel.lastDate.value = last
