@@ -28,8 +28,8 @@ class SourcesManagerTest {
             on { getAvailableCurrencies() } doReturn Flowable.just(currencies).subscribeOn(Schedulers.io())
         }
         val subject = SourcesManager(repo)
-        subject.availableCurrencies.test()
         val currencyObs = subject.currentCurrency.test()
+        currencyObs.awaitCount(1).assertValues(currencies[0])
 
         subject.fetchForCurrency(otherCurrency)
 
@@ -37,7 +37,7 @@ class SourcesManagerTest {
 
         subject.fetchForCurrency(otherCurrency)
 
-        currencyObs.awaitCount(1).assertValues(currencies[0], otherCurrency, otherCurrency)
+        currencyObs.awaitCount(3).assertValues(currencies[0], otherCurrency, otherCurrency)
     }
 
     @Test
@@ -51,11 +51,12 @@ class SourcesManagerTest {
 
         val subject = SourcesManager(repo)
 
-        subject.availableMonths.test().awaitCount(1).assertValue(ronMonths)
+        val monthsObs = subject.availableMonths.test()
+        monthsObs.awaitCount(1).assertValue(ronMonths)
 
         subject.fetchForCurrency(otherCurrency)
 
-        subject.availableMonths.test().awaitCount(2).assertValues(ronMonths, usdMonths)
+        monthsObs.awaitCount(2).assertValues(ronMonths, usdMonths)
 
         verify(repo, times(1)).getAvailableMonths(currencies[0])
         verify(repo, times(1)).getAvailableMonths(otherCurrency)
@@ -63,9 +64,9 @@ class SourcesManagerTest {
 
     private val df = SimpleDateFormat("dd-MM-yyyy", Locale.US)
 
-    private val usdMonths = listOf(df.parse("23-10-2019"), df.parse("23-11-2019")).sortedDescending()
-    private val eurMonths = listOf(df.parse("13-02-2018"), df.parse("05-04-2018")).sortedDescending()
-    private val ronMonths = listOf(df.parse("13-06-2018"), df.parse("05-07-2018")).sortedDescending()
+    private val usdMonths = listOf(df.parse("23-10-2019")!!, df.parse("23-11-2019")!!).sortedDescending()
+    private val eurMonths = listOf(df.parse("13-02-2018")!!, df.parse("05-04-2018")!!).sortedDescending()
+    private val ronMonths = listOf(df.parse("13-06-2018")!!, df.parse("05-07-2018")!!).sortedDescending()
 
     private val otherCurrency = Currency.getInstance("USD")
 
