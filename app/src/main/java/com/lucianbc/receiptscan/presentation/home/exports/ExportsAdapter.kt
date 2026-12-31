@@ -62,8 +62,14 @@ class ExportsAdapter(private val activityStarter: (Intent) -> Unit)
                     .show()
             }
             binding.downloadBtn.setOnClickListener {
-                val intent = Intent(Intent.ACTION_VIEW).setData(Uri.parse(value.downloadLink))
-                activityStarter(intent)
+                if (com.lucianbc.receiptscan.domain.export.ExportUrlValidator.isValidDownloadUrl(value.downloadLink)) {
+                    val intent = Intent(Intent.ACTION_VIEW).setData(Uri.parse(value.downloadLink))
+                    activityStarter(intent)
+                } else {
+                    Toast
+                        .makeText(view.context, "Invalid download link", Toast.LENGTH_SHORT)
+                        .show()
+                }
             }
         }
 

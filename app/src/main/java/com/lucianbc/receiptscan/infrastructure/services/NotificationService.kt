@@ -1,12 +1,12 @@
 package com.lucianbc.receiptscan.infrastructure.services
 
-import android.annotation.SuppressLint
 import android.app.PendingIntent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.lucianbc.receiptscan.R
+import com.lucianbc.receiptscan.domain.export.ExportUrlValidator
 import com.lucianbc.receiptscan.domain.export.FinishedNotification
 import com.lucianbc.receiptscan.infrastructure.dao.PreferencesDao
 import com.lucianbc.receiptscan.presentation.home.HomePagerAdapter
@@ -19,8 +19,8 @@ import com.lucianbc.receiptscan.util.logi
 import dagger.android.AndroidInjection
 import io.reactivex.Completable
 import io.reactivex.Single
-import io.reactivex.rxkotlin.zipWith
 import io.reactivex.schedulers.Schedulers
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 class NotificationService : FirebaseMessagingService() {
@@ -38,55 +38,41 @@ class NotificationService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        logi("Received message!")
-        showNotification()
+        logi("Received export completion message")
         handleMessage(message)
     }
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        logd("Generated new token")
-        logd("Here it is: $token")
+        logd("Generated new FCM token")
         preferencesDao.setNotificationToken(token)
     }
 
-    @SuppressLint("CheckResult")
     private fun handleMessage(message: RemoteMessage) {
+        try {
+            val completed = parseNotificationData(message.data)
+                .flatMapCompletable { notification ->
+                    exportUseCase.markAsFinished(notification)
+                        .andThen(showNotification(notificationIdFor(notification.exportId)))
+                }
+                .subscribeOn(Schedulers.io())
+                .blockingAwait(MESSAGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
-        message
-            .parseNotification()
-            .observeOn(Schedulers.io())
-            .flatMapCompletable(exportUseCase::markAsFinished)
-            .andThen(showNotification())
-            .doOnComplete {
-                logi("Message successfuly handled")
+            if (completed) {
+                logi("Message successfully handled")
+            } else {
+                loge("Timed out handling export completion message")
             }
-            .doOnError {
-                loge("Error handling message", it)
-            }
-            .subscribe()
+        } catch (t: Throwable) {
+            loge("Error handling message", t)
+        }
     }
 
-    private fun RemoteMessage.parseNotification(): Single<FinishedNotification> {
-        val exportId = Single.fromCallable {
-            data["requestId"] ?: throw IllegalArgumentException("RequestId was null")
-        }
-        val downloadUrl = Single.fromCallable {
-            data["url"] ?: throw IllegalArgumentException("Download Url was null")
-        }
-
-        return exportId
-            .zipWith(downloadUrl)
-            .map { (id: String, url: String) ->
-                FinishedNotification(id, url)
-            }
-    }
-
-    private fun showNotification(): Completable {
+    private fun showNotification(notificationId: Int): Completable {
         val tapIntent = MainActivity.navIntent(this, HomePagerAdapter.EXPORT)
         val pendingIntent = PendingIntent.getActivity(
             this,
-            0,
+            notificationId,
             tapIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -95,10 +81,33 @@ class NotificationService : FirebaseMessagingService() {
             .setContentText("Your files are ready to be downloaded")
             .setSmallIcon(R.drawable.ic_android_black_24dp)
             .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
             .build()
         return Completable.fromCallable {
             with(NotificationManagerCompat.from(this)) {
-                notify(1, notification)
+                notify(notificationId, notification)
+            }
+        }
+    }
+
+    companion object {
+        private const val MESSAGE_TIMEOUT_SECONDS = 15L
+
+        internal fun parseNotificationData(data: Map<String, String>): Single<FinishedNotification> =
+            Single.fromCallable {
+                val exportId = data["requestId"]?.takeIf { it.isNotBlank() }
+                    ?: throw IllegalArgumentException("RequestId was null or blank")
+                val downloadUrl = data["url"]?.takeIf { ExportUrlValidator.isValidDownloadUrl(it) }
+                    ?: throw IllegalArgumentException("Download URL was missing or invalid")
+                FinishedNotification(exportId, downloadUrl)
+            }
+
+        internal fun notificationIdFor(exportId: String): Int {
+            val positive = exportId.hashCode() and 0x7fffffff
+            return if (positive <= ExportService.FOREGROUND_NOTIFICATION_ID) {
+                positive + ExportService.FOREGROUND_NOTIFICATION_ID + 1
+            } else {
+                positive
             }
         }
     }

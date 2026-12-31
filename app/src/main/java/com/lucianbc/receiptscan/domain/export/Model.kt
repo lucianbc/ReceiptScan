@@ -69,15 +69,15 @@ data class FinishedNotification(
     val downloadUrl: String
 )
 
-data class Manifest (
+data class Manifest(
     val firstDate: Date,
     val lastDate: Date,
     val content: Session.Content,
     val format: Session.Format,
     val id: String,
-    val notificationToken: String
+    val notificationToken: String?
 ) {
-    constructor(session: Session, notificationToken: String) : this(
+    constructor(session: Session, notificationToken: String?) : this(
         session.firstDate,
         session.lastDate,
         session.content,
@@ -87,9 +87,9 @@ data class Manifest (
     )
 }
 
-data class TextReceipt (
+data class TextReceipt(
     val id: Long,
-    val merchantName: String,
+    val merchantName: String?,
     val date: Date,
     val total: Float,
     val currency: Currency,
@@ -98,9 +98,9 @@ data class TextReceipt (
     val productEntities: List<ProductEntity>
 )
 
-data class ImageReceipt (
+data class ImageReceipt(
     val id: Long,
-    val merchantName: String,
+    val merchantName: String?,
     val date: Date,
     val total: Float,
     val currency: Currency,

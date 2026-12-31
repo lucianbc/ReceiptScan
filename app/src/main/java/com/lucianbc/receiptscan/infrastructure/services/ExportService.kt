@@ -12,35 +12,54 @@ import com.lucianbc.receiptscan.domain.export.Session
 import com.lucianbc.receiptscan.presentation.home.HomePagerAdapter
 import com.lucianbc.receiptscan.presentation.home.MainActivity
 import com.lucianbc.receiptscan.presentation.home.exports.CHANNEL_ID
+import com.lucianbc.receiptscan.util.loge
 import dagger.android.DaggerService
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.rxkotlin.addTo
 import io.reactivex.schedulers.Schedulers
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
 class ExportService : DaggerService() {
-
-    private lateinit var session : Session
 
     @Inject
     lateinit var useCase: ExportUseCase
 
     private val disposables = CompositeDisposable()
+    private val activeExports = AtomicInteger(0)
+
+    @Volatile
+    private var latestStartId: Int = -1
 
     override fun onBind(intent: Intent): IBinder? {
         return null
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        session = intent?.extras?.getParcelable(SESSION_KEY)!!
+        latestStartId = startId
+        val session = intent?.extras?.getParcelable<Session>(SESSION_KEY)
+        if (session == null) {
+            loge("ExportService started without a valid Session")
+            if (activeExports.get() == 0) {
+                stopSelf(startId)
+            }
+            return START_NOT_STICKY
+        }
 
-        startForeground(1, notification())
+        startForeground(FOREGROUND_NOTIFICATION_ID, notification())
+        activeExports.incrementAndGet()
 
         useCase.newExport(session)
             .subscribeOn(Schedulers.io())
-            .subscribe {
-                stopSelf()
+            .doFinally {
+                if (activeExports.decrementAndGet() == 0) {
+                    stopSelf(latestStartId)
+                }
             }
+            .subscribe(
+                {},
+                { err -> loge("Export upload failed for session ${session.id}", err) }
+            )
             .addTo(disposables)
 
         return START_NOT_STICKY
@@ -55,9 +74,7 @@ class ExportService : DaggerService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        return NotificationCompat.Builder(this,
-            CHANNEL_ID
-        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Exporting")
             .setContentText("Uploading your data to cloud")
             .setProgress(0, 0, true)
@@ -72,6 +89,8 @@ class ExportService : DaggerService() {
     }
 
     companion object {
+        internal const val FOREGROUND_NOTIFICATION_ID = 1
+
         fun intent(context: Context, session: Session): Intent {
             return Intent(context, ExportService::class.java).apply {
                 putExtra(SESSION_KEY, session)
