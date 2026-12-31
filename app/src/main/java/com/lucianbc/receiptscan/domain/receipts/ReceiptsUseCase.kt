@@ -27,4 +27,5 @@ interface ISourcesManager {
     fun fetchForCurrency(currency: Currency)
     fun fetchForMonth(month: Date)
     fun fetchForCategory(spendingGroup: SpendingGroup)
+    fun clear()
 }

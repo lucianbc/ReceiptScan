@@ -1,6 +1,7 @@
 package com.lucianbc.receiptscan.domain.receipts
 
 import io.reactivex.Flowable
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.processors.BehaviorProcessor
 import io.reactivex.rxkotlin.combineLatest
 import java.util.*
@@ -9,6 +10,8 @@ import javax.inject.Inject
 class SourcesManager @Inject constructor(
     repository: ReceiptsRepository
 ) : ISourcesManager {
+    private val disposables = CompositeDisposable()
+
     private val currencySource = BehaviorProcessor.create<Currency>()
 
     private val monthSource = BehaviorProcessor.create<Date>()
@@ -18,60 +21,46 @@ class SourcesManager @Inject constructor(
     override val availableCurrencies = repository
         .getAvailableCurrencies()
         .replay(1)
-        .autoConnect()
+        .autoConnect(1, disposables::add)
 
     val currentCurrency = currencySource
         .mergeWith(availableCurrencies.firstOrEmpty())
 
     override val availableMonths = currentCurrency
-        .flatMap {
+        .switchMap {
             repository
                 .getAvailableMonths(it)
         }
         .map { it.sortedDescending() }
         .replay(1)
-        .autoConnect()
+        .autoConnect(1, disposables::add)
 
     private val queryMonth = monthSource
-        .mergeWith(availableMonths
-            .doOnNext {
-                println("Here something")
-            }
-            .firstOrEmpty())
+        .mergeWith(availableMonths.firstOrEmpty())
         .replay(1)
-        .autoConnect()
+        .autoConnect(1, disposables::add)
 
     override val categories = currentCurrency
-        .doOnNext {
-            println("Stuck Here")
-        }
         .combineLatest(queryMonth)
-        .flatMap {
+        .switchMap {
             repository.getAllSpendings(it.first, it.second)
         }
-        .map {
-            println(it)
-            it
-        }
         .replay(1)
-        .autoConnect()
+        .autoConnect(1, disposables::add)
 
     override val currentSpending = spendingGroupSource
         .mergeWith(categories.firstOrEmpty())
 
     override val transactions = currentCurrency
-        .doOnNext {
-            println("Stuck here I guess")
-        }
         .combineLatest(queryMonth, currentSpending)
-        .flatMap {
-            when(val type = it.third.group) {
+        .switchMap {
+            when (val type = it.third.group) {
                 is Group.Categorized -> repository.getTransactions(it.first, it.second, type.value)
                 Group.Total -> repository.getAllTransactions(it.first, it.second)
             }
         }
-        .replay()
-        .autoConnect()
+        .replay(1)
+        .autoConnect(1, disposables::add)
 
     override fun fetchForCurrency(currency: Currency) =
         currencySource.onNext(currency)
@@ -82,7 +71,11 @@ class SourcesManager @Inject constructor(
     override fun fetchForCategory(spendingGroup: SpendingGroup) =
         spendingGroupSource.onNext(spendingGroup)
 
-    private fun<T> Flowable<List<T>>.firstOrEmpty(): Flowable<T> {
+    override fun clear() {
+        disposables.clear()
+    }
+
+    private fun <T> Flowable<List<T>>.firstOrEmpty(): Flowable<T> {
         return this.flatMap {
             when {
                 it.isEmpty() -> Flowable.empty()
