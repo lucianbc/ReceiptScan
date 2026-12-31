@@ -31,9 +31,6 @@ fun extractMerchant(rawReceipt: RawReceipt): String? {
 fun extractDate(receiptText: String): Date =
     findDatesWithPatterns(receiptText).firstOrNull() ?: Date()
 
-@Suppress("UNUSED_PARAMETER")
-fun extractCurrency(receiptText: String): Currency = Currency.getInstance("RON")
-
 fun parseNumber(string: String): Float? =
     Regex("[+-]?([0-9]*[.,])[0-9]+")
         .findAll(string.removeSpaceInFloat())

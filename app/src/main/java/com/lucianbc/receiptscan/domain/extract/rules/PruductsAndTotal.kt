@@ -11,7 +11,7 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
 
     private var lastKey: Optional<OcrElement> = None
 
-    private val totalMarkRegex = "total|ammount|summe".toRegex()
+    private val totalMarkRegex = Regex("total|amount|summe", RegexOption.IGNORE_CASE)
 
     private val keyPriceResults = mutableListOf<ResultObj>()
 
@@ -71,9 +71,8 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
                 val keyElement = mLastKey.value
                 if (priceElement.top - keyElement.bottom < 0.5 * priceElement.height) {
                     makeResult(keyElement, it)
-                } else {
-                    lastKey = None
                 }
+                lastKey = None
             }
         }
     }
@@ -96,8 +95,7 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
     }
 
     private fun makeResult(key: String, price: Float, element: OcrElement) {
-        val keyLowercase = element.text.lowercase()
-        if (keyLowercase.contains(totalMarkRegex)) {
+        if (element.text.contains(totalMarkRegex)) {
             keyPriceResults.add(
                 ResultObj.Total(
                     price,
@@ -116,8 +114,7 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
     }
 
     private fun makeResult(keyElement: OcrElement, price: Float) {
-        val keyLowercase = keyElement.text.lowercase()
-        if (keyLowercase.contains(totalMarkRegex)) {
+        if (keyElement.text.contains(totalMarkRegex)) {
             keyPriceResults.add(
                 ResultObj.Total(
                     price,
@@ -136,13 +133,18 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
     }
 
     private fun isAlignedToLeft(element: OcrElement): Boolean =
-        (element.left - horizontalBorders.left).toFloat() / horizontalBorders.width < ALIGN_THRESH
+        horizontalBorders.width > 0 &&
+            (element.left - horizontalBorders.left).toFloat() / horizontalBorders.width < ALIGN_THRESH
 
     private fun isAlignedToRight(element: OcrElement): Boolean =
-        (horizontalBorders.right - element.right).toFloat() / horizontalBorders.width < ALIGN_THRESH
+        horizontalBorders.width > 0 &&
+            (horizontalBorders.right - element.right).toFloat() / horizontalBorders.width < ALIGN_THRESH
 
     private fun boundaries(receipt: RawReceipt): HorizontalBorders {
         val elements = receipt.flatten()
+        if (elements.isEmpty()) {
+            return HorizontalBorders(0, -1)
+        }
         var top = Int.MAX_VALUE
         var bottom = -1
         var left = Int.MAX_VALUE
@@ -165,7 +167,7 @@ class ProductsAndTotalStrategy(private val receipt: RawReceipt) {
 
     private sealed class ResultObj {
         class Total(val price: Float, val top: Int) : ResultObj()
-        class Product(val price: Float, name: String, val top: Int) : ResultObj() { val name = name.uppercase() }
+        class Product(val price: Float, name: String, val top: Int) : ResultObj() { val name = name.uppercase(java.util.Locale.ROOT) }
     }
 
     companion object {

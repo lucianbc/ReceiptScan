@@ -24,26 +24,37 @@ class ExtractUseCaseImpl @AssistedInject constructor(
     override fun feedPreview(frame: Scannable) = _frameSource.onNext(frame)
 
     override fun extract(frame: Scannable): Single<DraftId> {
-        return (
-                if (_state.value != State.Idle)
-                    Single.error(IllegalStateException("Use case is not in Idle mode"))
-                else frame.ocrElements()
-                    .zipWith(frame.image())
+        return Single.defer {
+            val canStart = synchronized(stateLock) {
+                if (_state.value == State.Processing) {
+                    false
+                } else {
+                    _state.onNext(State.Processing)
+                    true
+                }
+            }
+            if (!canStart) {
+                Single.error(IllegalStateException("Use case is not in Idle mode"))
+            } else {
+                io.reactivex.Observable.defer {
+                    frame.ocrElements().zipWith(frame.image())
+                }
                     .singleOrError()
                     .observeOn(Schedulers.computation())
                     .map { (els, img) -> extractor(els) to img }
                     .flatMap { (draft, img) -> repository.persist(draft, img) }
-                    .doOnSubscribe {
-                        _state.onNext(State.Processing)
-                    }
                     .doOnSuccess {
-                        _state.onNext(State.Idle)
+                        synchronized(stateLock) {
+                            _state.onNext(State.Idle)
+                        }
                     }
                     .doOnError {
-                        _state.onNext(State.Error(it))
+                        synchronized(stateLock) {
+                            _state.onNext(State.Error(it))
+                        }
                     }
-                )
-
+            }
+        }
             .subscribeOn(Schedulers.computation())
             .cache()
     }
@@ -65,6 +76,8 @@ class ExtractUseCaseImpl @AssistedInject constructor(
             .onBackpressureLatest()
             .throttleLast(frameRate, FRAME_UNIT)
     }
+
+    private val stateLock = Any()
 
     private val _state = BehaviorSubject.createDefault<State>(State.Idle)
 
