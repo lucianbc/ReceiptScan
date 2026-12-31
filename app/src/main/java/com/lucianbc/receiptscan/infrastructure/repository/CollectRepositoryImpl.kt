@@ -35,10 +35,10 @@ private fun create(
 ): Receipt {
     return receiptEntity.run {
         Receipt(
-            merchantName!!,
-            date!!,
-            total!!,
-            currency!!,
+            merchantName ?: "",
+            date ?: creationTimestamp,
+            total ?: 0f,
+            currency ?: java.util.Currency.getInstance("RON"),
             category,
             imagePath,
             products.map {

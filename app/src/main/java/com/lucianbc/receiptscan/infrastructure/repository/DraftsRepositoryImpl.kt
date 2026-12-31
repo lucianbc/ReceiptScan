@@ -23,19 +23,18 @@ class DraftsRepositoryImpl @Inject constructor(
 
     override fun getDraft(draftId: DraftId) =
         appDao.run {
-            Flowable.zip(
+            Flowable.combineLatest(
                 selectDraft(draftId),
                 selectProducts(draftId),
                 selectOcrElements(draftId),
                 Function3(::create)
-            )
+            ).distinctUntilChanged()
         }
 
     override fun getImage(draftId: DraftId) =
         appDao
             .getImagePath(draftId)
             .map(imagesDao::readImage)
-
 
     override fun update(draft: Draft): Completable {
         return draft.run {
@@ -50,8 +49,17 @@ class DraftsRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun delete(draftId: DraftId) =
-        appDao.delete(draftId)
+    override fun delete(draftId: DraftId): Completable =
+        appDao.getImagePath(draftId)
+            .first("")
+            .onErrorReturnItem("")
+            .flatMapCompletable { path ->
+                appDao.delete(draftId).doOnComplete {
+                    if (path.isNotBlank()) {
+                        imagesDao.deleteImage(path)
+                    }
+                }
+            }
 
     override fun moveDraftToValid(draftId: DraftId) =
         appDao.validate(draftId)
