@@ -1,6 +1,5 @@
 package com.lucianbc.receiptscan.presentation
 
-
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -16,18 +15,17 @@ import androidx.recyclerview.widget.RecyclerView
 import com.lucianbc.receiptscan.databinding.CategoryItemLayoutBinding
 import com.lucianbc.receiptscan.databinding.FragmentCategoryBinding
 import com.lucianbc.receiptscan.domain.model.Category
+import java.util.*
 
-
-class CategoryFragment(
-    private val callback: (Category) -> Unit
-) : Fragment() {
+class CategoryFragment : Fragment() {
 
     private var _binding: FragmentCategoryBinding? = null
     private val binding get() = _binding!!
     private lateinit var _adapter: CategoryAdapter
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentCategoryBinding.inflate(inflater, container, false)
@@ -36,9 +34,12 @@ class CategoryFragment(
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _adapter = CategoryAdapter {
-            callback.invoke(it)
-            fragmentManager?.popBackStack()
+        _adapter = CategoryAdapter { selected ->
+            val result = Bundle().apply {
+                putString(RESULT_CATEGORY_NAME, selected.name)
+            }
+            parentFragmentManager.setFragmentResult(REQUEST_KEY, result)
+            parentFragmentManager.popBackStack()
         }
         binding.categoriesList.apply {
             adapter = _adapter
@@ -65,13 +66,15 @@ class CategoryFragment(
 
             override fun onQueryTextChange(newText: String?): Boolean {
                 _adapter.filter.filter(newText)
-                 return false
+                return false
             }
         })
     }
 
     companion object {
         const val TAG = "CATEGORIES"
+        const val REQUEST_KEY = "CATEGORY_PICKER_RESULT"
+        const val RESULT_CATEGORY_NAME = "CATEGORY_NAME"
     }
 }
 
@@ -106,10 +109,10 @@ private class CategoryAdapter(
         holder.item = element
     }
 
-    override fun getFilter() = object: Filter() {
+    override fun getFilter() = object : Filter() {
         override fun performFiltering(constraint: CharSequence?): FilterResults {
-            return FilterResults().apply { values =
-                filterCategories(constraint, allItems)
+            return FilterResults().apply {
+                values = filterCategories(constraint, allItems)
             }
         }
 
@@ -120,7 +123,7 @@ private class CategoryAdapter(
     }
 
     inner class Holder(private val binding: CategoryItemLayoutBinding) : RecyclerView.ViewHolder(binding.root) {
-        var item : Category? = null
+        var item: Category? = null
             set(value) {
                 field = value
                 value?.let {
@@ -144,11 +147,11 @@ private class CategoryAdapter(
     }
 }
 
-private fun filterCategories(constraint: CharSequence?, items: List<Category>): List<Category> {
-    return if (constraint == null || constraint.isEmpty())
-            items
-    else {
-        val const = constraint.toString().lowercase().trim()
-        items.filter { category -> category.name.lowercase().contains(const) }
+internal fun filterCategories(constraint: CharSequence?, items: List<Category>): List<Category> {
+    return if (constraint.isNullOrBlank()) {
+        items
+    } else {
+        val query = constraint.toString().lowercase(Locale.ROOT).trim()
+        items.filter { category -> category.displayName.lowercase(Locale.ROOT).contains(query) }
     }
 }

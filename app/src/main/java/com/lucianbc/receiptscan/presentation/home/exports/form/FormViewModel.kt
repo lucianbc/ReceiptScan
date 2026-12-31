@@ -17,8 +17,8 @@ class FormViewModel @Inject constructor() : ViewModel() {
 
     val contentOption = MutableLiveData<Int>()
     val formatOption = MutableLiveData<Int>()
-    val firstDate = MutableLiveData(Date())
-    val lastDate = MutableLiveData(Date())
+    val firstDate = MutableLiveData<Date?>(Date())
+    val lastDate = MutableLiveData<Date?>(Date())
     val option = MutableLiveData<Option>(Option.Next)
     val isCheck = option.map { it == Option.Check }
 
@@ -31,18 +31,12 @@ class FormViewModel @Inject constructor() : ViewModel() {
 
     private fun content(): Session.Content? =
         contentOption.value?.let {
-            when(it) {
+            when (it) {
                 R.id.contentText -> Session.Content.TextOnly
-                else -> Session.Content.TextAndImage
+                R.id.contentTextImage -> Session.Content.TextAndImage
+                else -> null
             }
         }
 
-    private fun format(): Session.Format? =
-        Session.Format.JSON
-//        formatOption.value?.let {
-//            when(it) {
-//                R.id.contentCsv -> Session.Format.CSV
-//                else -> Session.Format.JSON
-//            }
-//        }
+    private fun format(): Session.Format = Session.Format.JSON
 }

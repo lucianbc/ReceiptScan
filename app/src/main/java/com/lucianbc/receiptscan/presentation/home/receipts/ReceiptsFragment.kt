@@ -52,7 +52,7 @@ class ReceiptsFragment :
             false
         )
 
-        binding.lifecycleOwner = this
+        binding.lifecycleOwner = viewLifecycleOwner
         binding.viewModel = viewModel
         return binding
     }

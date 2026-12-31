@@ -13,7 +13,8 @@ class Centering : HorizontalCarousel.PositioningStrategy {
         get() = LinearSnapHelper()
 
     override fun setPadding(recyclerView: RecyclerView) {
-        val sidePadding = (recyclerView.width / 2) - recyclerView.getChildAt(0).width / 2
+        val firstChild = recyclerView.getChildAt(0) ?: return
+        val sidePadding = ((recyclerView.width / 2) - firstChild.width / 2).coerceAtLeast(0)
         recyclerView.setPadding(sidePadding, 0, sidePadding, 0)
     }
 
