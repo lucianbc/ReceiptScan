@@ -2,6 +2,7 @@ apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 apply plugin: 'kotlin-kapt'
 apply plugin: 'kotlin-parcelize'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
     namespace "com.lucianbc.receiptscan"
@@ -23,6 +24,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
         dataBinding = true
         viewBinding = true
     }
@@ -102,6 +104,12 @@ dependencies {
     // camera
     api 'com.otaliastudios:cameraview:2.7.2'
     implementation project(":rxcameraview")
+
+    // Compose UI module
+    implementation project(":ui")
+    implementation platform('androidx.compose:compose-bom:2025.12.01')
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.activity:activity-compose:1.10.1'
 
     // event bus
     implementation 'org.greenrobot:eventbus:3.3.1'

@@ -54,6 +54,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+                android:name=".presentation.newui.NewUiActivity"
+                android:exported="true"
+                android:label="@string/new_ui_app_name"
+                android:theme="@style/AppTheme"
+                android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <provider
                 android:name="androidx.core.content.FileProvider"
