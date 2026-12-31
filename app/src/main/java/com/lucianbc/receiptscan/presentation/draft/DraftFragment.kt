@@ -52,7 +52,7 @@ class DraftFragment
             false
         )
         binding.viewModel = viewModel
-        binding.lifecycleOwner = this
+        binding.lifecycleOwner = viewLifecycleOwner
         return binding
     }
 

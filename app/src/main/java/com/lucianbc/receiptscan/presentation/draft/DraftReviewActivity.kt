@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Observer
 import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseActivity
 import com.lucianbc.receiptscan.presentation.CategoryFragment
@@ -38,6 +40,7 @@ class DraftReviewActivity
         super.onCreate(savedInstanceState)
         safeLoadParams()
         setContentView(R.layout.activity_draft_review)
+        observeViewModel()
         setupButtons()
     }
 
@@ -45,6 +48,41 @@ class DraftReviewActivity
         val bundle = intent.extras
         bundle?.getBoolean(CAN_DISCARD)?.let { canDiscard = it }
         bundle?.getLong(DRAFT_ID)?.let { viewModel.init(it) }
+    }
+
+    private fun observeViewModel() {
+        viewModel.actionEvent.observe(this, Observer { event ->
+            when (event) {
+                is DraftViewModel.ActionEvent.Finished -> {
+                    viewModel.onActionEventHandled()
+                    finish()
+                }
+                is DraftViewModel.ActionEvent.ValidationFailed -> {
+                    viewModel.onActionEventHandled()
+                    setActionsEnabled(true)
+                    Toast.makeText(
+                        this,
+                        "Please fill in merchant name and total before saving",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                is DraftViewModel.ActionEvent.Error -> {
+                    viewModel.onActionEventHandled()
+                    setActionsEnabled(true)
+                    Toast.makeText(
+                        this,
+                        "Could not complete operation. Please try again.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                null -> Unit
+            }
+        })
+    }
+
+    private fun setActionsEnabled(enabled: Boolean) {
+        findViewById<View>(R.id.saveBtn)?.isEnabled = enabled
+        findViewById<View>(R.id.deleteBtn)?.isEnabled = enabled
     }
 
     private fun setupButtons() {
@@ -85,8 +123,8 @@ class DraftReviewActivity
     }
 
     private val validateListener = View.OnClickListener {
+        setActionsEnabled(false)
         viewModel.validateDraft()
-        finish()
     }
 
     override fun onBackPressed() {
@@ -105,8 +143,8 @@ class DraftReviewActivity
             .show()
 
     private fun discardAndFinish() {
+        setActionsEnabled(false)
         viewModel.discardDraft()
-        finish()
     }
 
     companion object {
