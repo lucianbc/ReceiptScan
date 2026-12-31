@@ -6,23 +6,25 @@ import java.util.*
 import kotlin.math.abs
 
 private const val DIGIT_MISTAKES = "[\\doO]"
+private const val NOT_DIGIT_BEFORE = "(?<!$DIGIT_MISTAKES)"
+private const val NOT_DIGIT_AFTER = "(?!$DIGIT_MISTAKES)"
+private val fakeZeros = Regex("[Oo]")
 
 val formats = mapOf(
-    "$DIGIT_MISTAKES{8}" to "yyyyMMdd",
-    "$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{4}" to "dd/MM/yyyy",
-    "$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{4}" to "dd-MM-yyyy",
-    "$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{4}" to "dd.MM.yyyy",
-    "$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}(?!\\d)" to "dd/MM/yy",
-    "$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}(?!\\d)" to "dd-MM-yy",
-    "$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}(?!\\d)" to "dd.MM.yy",
-    "$DIGIT_MISTAKES{4}/$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}" to "yyyy/MM/dd",
-    "$DIGIT_MISTAKES{4}-$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}" to "yyyy-MM-dd",
-    "$DIGIT_MISTAKES{4}\\.$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}" to "yyyy.MM.dd"
+    "(?<![\\da-zA-Z])(?:19|20)$DIGIT_MISTAKES{6}(?![\\da-zA-Z])" to "yyyyMMdd",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{4}$NOT_DIGIT_AFTER" to "dd/MM/yyyy",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{4}$NOT_DIGIT_AFTER" to "dd-MM-yyyy",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{4}$NOT_DIGIT_AFTER" to "dd.MM.yyyy",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}$NOT_DIGIT_AFTER" to "dd/MM/yy",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}$NOT_DIGIT_AFTER" to "dd-MM-yy",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}$NOT_DIGIT_AFTER" to "dd.MM.yy",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{4}/$DIGIT_MISTAKES{2}/$DIGIT_MISTAKES{2}$NOT_DIGIT_AFTER" to "yyyy/MM/dd",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{4}-$DIGIT_MISTAKES{2}-$DIGIT_MISTAKES{2}$NOT_DIGIT_AFTER" to "yyyy-MM-dd",
+    "$NOT_DIGIT_BEFORE$DIGIT_MISTAKES{4}\\.$DIGIT_MISTAKES{2}\\.$DIGIT_MISTAKES{2}$NOT_DIGIT_AFTER" to "yyyy.MM.dd"
 )
 
 fun findDatesWithPatterns(searchedString: String): Sequence<Date> {
     var results = sequenceOf<Pair<String, String>>()
-    val fakeZeros = "Oo".toRegex()
     for ((regex, format) in formats) {
         val result = regex.toRegex().findAll(searchedString)
         val seq = result.map { it.value.replace(fakeZeros, "0") to format }
@@ -34,7 +36,10 @@ fun findDatesWithPatterns(searchedString: String): Sequence<Date> {
     return results
         .mapNotNull {
             try {
-                SimpleDateFormat(it.second, Locale.US).parse(it.first)
+                val parser = SimpleDateFormat(it.second, Locale.US).apply {
+                    isLenient = false
+                }
+                parser.parse(it.first)
             } catch (e: ParseException) {
                 null
             }
@@ -42,12 +47,4 @@ fun findDatesWithPatterns(searchedString: String): Sequence<Date> {
         .sortedBy { abs(it.time - now.time) }
 }
 
-fun parseDate(dateString: String): Date? {
-    val lowerDate = dateString.lowercase(Locale.getDefault())
-
-    return findDatesWithPatterns(lowerDate).firstOrNull()
-}
-
-fun Date?.show(): String = if (this != null ) format.format(this) else ""
-
-private val format = SimpleDateFormat("dd-MM-yyyy", Locale.US)
+fun Date?.show(): String = if (this != null) SimpleDateFormat("dd-MM-yyyy", Locale.US).format(this) else ""

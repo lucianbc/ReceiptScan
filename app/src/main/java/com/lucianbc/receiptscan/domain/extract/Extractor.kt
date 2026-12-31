@@ -10,7 +10,8 @@ class Extractor @Inject constructor(
     private val defaults: ReceiptDefaults
 ) {
     operator fun invoke(elements: OcrElements): Draft {
-        val receipt = RawReceipt.create(elements)
+        val materialized = elements.toList()
+        val receipt = RawReceipt.create(materialized.asSequence())
         val text = receipt.text
         val merchant = extractMerchant(receipt)
         val date = extractDate(text)
@@ -19,14 +20,14 @@ class Extractor @Inject constructor(
         val (total, products) = ProductsAndTotalStrategy(
             receipt
         ).execute()
-        return Draft (
+        return Draft(
             merchant,
             date,
             total,
             currency,
             category,
             products.map { Product(it.name, it.price) },
-            elements.map { OcrElement(it.text, it.top, it.bottom, it.left, it.right) }.toList()
+            materialized.map { OcrElement(it.text, it.top, it.bottom, it.left, it.right) }
         )
     }
 }
