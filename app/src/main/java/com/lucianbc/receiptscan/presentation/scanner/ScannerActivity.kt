@@ -1,23 +1,29 @@
 package com.lucianbc.receiptscan.presentation.scanner
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.View
 import androidx.databinding.DataBindingUtil.setContentView
+import androidx.exifinterface.media.ExifInterface
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
 import com.lucianbc.receiptscan.R
 import com.lucianbc.receiptscan.base.BaseActivity
 import com.lucianbc.receiptscan.databinding.ActivityScannerBinding
-import com.lucianbc.receiptscan.presentation.draft.DraftReviewActivity
 import com.lucianbc.receiptscan.presentation.Event
+import com.lucianbc.receiptscan.presentation.draft.DraftReviewActivity
 import io.reactivex.Observable
 import io.reactivex.schedulers.Schedulers
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
+import org.greenrobot.eventbus.ThreadMode
 import pub.devrel.easypermissions.AfterPermissionGranted
 import pub.devrel.easypermissions.AppSettingsDialog
 import pub.devrel.easypermissions.EasyPermissions
@@ -37,7 +43,9 @@ class ScannerActivity :
         binding = setupBinding()
         binding.importImage.setOnClickListener(importImage)
         observe(viewModel)
-        checkCameraPermissions()
+        if (viewModel.state.value == null) {
+            checkCameraPermissions()
+        }
     }
 
     private fun setupBinding(): ActivityScannerBinding {
@@ -56,6 +64,12 @@ class ScannerActivity :
                 ScannerViewModel.State.Processing -> loadFragment(ProcessingFragment())
             }
         })
+        viewModel.scannedDraftId.observe(this, Observer { draftId ->
+            if (draftId != null) {
+                viewModel.onDraftNavigationHandled()
+                goToDraftReview(draftId)
+            }
+        })
     }
 
     override fun onStart() {
@@ -68,13 +82,9 @@ class ScannerActivity :
         eventBus.unregister(this)
     }
 
-    @Subscribe
+    @Subscribe(threadMode = ThreadMode.MAIN)
     fun onPictureTaken(event: Event.PictureTaken) =
         viewModel.process(event.pictureResult)
-
-    @Subscribe
-    fun onImageScanned(event: Event.ImageScanned) =
-        goToDraftReview(event.draftId)
 
     @AfterPermissionGranted(CAMERA_PERMISSION_REQUEST)
     private fun checkCameraPermissions() {
@@ -106,16 +116,17 @@ class ScannerActivity :
     private fun browseGallery() {
         val intent = Intent(Intent.ACTION_PICK)
         intent.type = IMAGE_INTENT_TYPE
-        startActivityForResult(intent,
-            GALLERY_REQUEST
-        )
+        startActivityForResult(intent, GALLERY_REQUEST)
     }
 
-    private fun loadFragment(fragment: Fragment) =
+    private fun loadFragment(fragment: Fragment) {
+        val current = supportFragmentManager.findFragmentById(R.id.scanner_container)
+        if (current != null && current::class == fragment::class) return
         supportFragmentManager
             .beginTransaction()
             .replace(R.id.scanner_container, fragment)
             .commit()
+    }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -138,24 +149,42 @@ class ScannerActivity :
         when (requestCode) {
             CAMERA_PERMISSION_REQUEST -> checkCameraPermissions()
             DRAFT_REVIEW_REQUEST -> checkCameraPermissions()
-            GALLERY_REQUEST -> data?.let { callToScan(it) }
+            GALLERY_REQUEST -> if (resultCode == Activity.RESULT_OK) {
+                data?.let { callToScan(it) }
+            }
         }
     }
 
     private fun callToScan(intent: Intent) =
-        intent.data?.let {
-            val uri = it
+        intent.data?.let { uri ->
             val bitmapObservable = Observable
-                .fromCallable { MediaStore.Images.Media.getBitmap(contentResolver, uri) }
+                .fromCallable { decodeAndOrientBitmap(uri) }
                 .subscribeOn(Schedulers.io())
             viewModel.process(bitmapObservable)
         }
 
+    private fun decodeAndOrientBitmap(uri: Uri): Bitmap {
+        @Suppress("DEPRECATION")
+        val bitmap = MediaStore.Images.Media.getBitmap(contentResolver, uri)
+        val rotationDegrees = contentResolver.openInputStream(uri)?.use { stream ->
+            val orientation = ExifInterface(stream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+            exifOrientationToDegrees(orientation)
+        } ?: 0
+        if (rotationDegrees == 0) return bitmap
+        val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (rotated != bitmap) {
+            bitmap.recycle()
+        }
+        return rotated
+    }
+
     private fun goToDraftReview(draftId: Long) {
         val intent = DraftReviewActivity.navIntent(this, draftId, true)
-        startActivityForResult(intent,
-            DRAFT_REVIEW_REQUEST
-        )
+        startActivityForResult(intent, DRAFT_REVIEW_REQUEST)
     }
 
     private val importImage = View.OnClickListener {
@@ -173,5 +202,13 @@ class ScannerActivity :
 
         fun navIntent(context: Context): Intent =
             Intent(context, ScannerActivity::class.java)
+
+        internal fun exifOrientationToDegrees(orientation: Int): Int =
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270
+                else -> 0
+            }
     }
 }

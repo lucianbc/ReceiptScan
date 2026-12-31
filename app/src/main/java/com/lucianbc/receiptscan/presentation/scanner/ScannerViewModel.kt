@@ -7,21 +7,18 @@ import androidx.lifecycle.ViewModel
 import com.lucianbc.receiptscan.domain.extract.ExtractUseCase
 import com.lucianbc.receiptscan.domain.extract.Scannable
 import com.lucianbc.receiptscan.infrastructure.ScannableFactory
-import com.lucianbc.receiptscan.presentation.Event
-import com.lucianbc.receiptscan.util.logd
 import com.lucianbc.receiptscan.util.loge
 import com.lucianbc.receiptscan.util.map
 import com.otaliastudios.cameraview.PictureResult
 import io.reactivex.Observable
+import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.rxkotlin.addTo
-import org.greenrobot.eventbus.EventBus
 import javax.inject.Inject
 
 class ScannerViewModel @Inject constructor(
     private val extractUseCase: ExtractUseCase,
-    private val factory: ScannableFactory,
-    private val eventBus: EventBus
+    private val factory: ScannableFactory
 ) : ViewModel() {
     sealed class State {
         object NoPermission : State()
@@ -36,6 +33,10 @@ class ScannerViewModel @Inject constructor(
     val state: LiveData<State>
         get() = _state
 
+    private val _scannedDraftId = MutableLiveData<Long?>()
+    val scannedDraftId: LiveData<Long?>
+        get() = _scannedDraftId
+
     val isImportAllowed: LiveData<Boolean>
         get() = _state.map { it != State.Processing }
 
@@ -45,6 +46,10 @@ class ScannerViewModel @Inject constructor(
 
     fun allowed() {
         _state.value = State.Allowed
+    }
+
+    fun onDraftNavigationHandled() {
+        _scannedDraftId.value = null
     }
 
     private fun processing() {
@@ -64,9 +69,13 @@ class ScannerViewModel @Inject constructor(
     private fun Scannable.scan() {
         extractUseCase
             .extract(this)
+            .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
-                { eventBus.post(Event.ImageScanned(it)) },
-                { loge("Error when processing camera picture", it) }
+                { draftId -> _scannedDraftId.value = draftId },
+                { err ->
+                    loge("Error when processing camera picture", err)
+                    _state.value = State.Error
+                }
             )
             .addTo(disposables)
     }
