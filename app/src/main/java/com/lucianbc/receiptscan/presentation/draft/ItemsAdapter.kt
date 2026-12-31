@@ -1,6 +1,5 @@
 package com.lucianbc.receiptscan.presentation.draft
 
-import android.text.Editable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,7 +22,7 @@ class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
             parent,
             false
         )
-        return Holder(binding, onItemEdit)
+        return Holder(binding) { product -> onItemEdit?.invoke(product) }
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -31,9 +30,14 @@ class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
         holder.productEntity = element
     }
 
+    override fun onViewRecycled(holder: Holder) {
+        super.onViewRecycled(holder)
+        holder.productEntity = null
+    }
+
     fun bindSwipe(recyclerView: RecyclerView) {
         ItemTouchHelper(
-            object: ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+            object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
                 override fun onMove(
                     recyclerView: RecyclerView,
                     viewHolder: RecyclerView.ViewHolder,
@@ -42,8 +46,10 @@ class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
 
                 override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                     val position = viewHolder.adapterPosition
-                    val product = getItem(position)
-                    onItemSwipe?.invoke(product)
+                    if (position != RecyclerView.NO_POSITION) {
+                        val product = getItem(position)
+                        onItemSwipe?.invoke(product)
+                    }
                 }
             }
         ).attachToRecyclerView(recyclerView)
@@ -52,26 +58,45 @@ class ItemsAdapter : ListAdapter<Product, ItemsAdapter.Holder>(Diff()) {
     class Holder(
         private val binding: EditableItemLayoutBinding,
         private val onItemEdit: Callback<Product>?
-    ): RecyclerView.ViewHolder(binding.root) {
-        private val editable = Editable.Factory.getInstance()
+    ) : RecyclerView.ViewHolder(binding.root) {
+        private var isBinding = false
+
+        init {
+            binding.itemName.addTextChangedListener { editable ->
+                if (isBinding) return@addTextChangedListener
+                val current = productEntity ?: return@addTextChangedListener
+                val updatedName = editable?.toString() ?: ""
+                if (current.name != updatedName) {
+                    current.name = updatedName
+                    onItemEdit?.invoke(current)
+                }
+            }
+            binding.itemPrice.addTextChangedListener { editable ->
+                if (isBinding) return@addTextChangedListener
+                val current = productEntity ?: return@addTextChangedListener
+                val parsed = editable?.toString()?.toFloatOrNull()
+                if (parsed != null && parsed.isFinite() && current.price != parsed) {
+                    current.price = parsed
+                    onItemEdit?.invoke(current)
+                }
+            }
+        }
+
         var productEntity: Product? = null
             set(value) {
                 field = value
-                binding.itemName.text = value?.let { editable.newEditable(it.name) }
-                binding.itemPrice.text = value?.let { editable.newEditable(it.price.toString()) }
-                binding.itemName.addTextChangedListener {
-                    value?.apply {
-                        name = it.toString()
-                        onItemEdit?.invoke(this)
+                isBinding = true
+                try {
+                    val newName = value?.name ?: ""
+                    if (binding.itemName.text?.toString() != newName) {
+                        binding.itemName.setText(newName)
                     }
-                }
-                binding.itemPrice.addTextChangedListener {
-                    it.toString().toFloatOrNull()?.let { np ->
-                        value?.apply {
-                            price = np
-                            onItemEdit?.invoke(this)
-                        }
+                    val newPrice = value?.price?.toString() ?: ""
+                    if (binding.itemPrice.text?.toString() != newPrice) {
+                        binding.itemPrice.setText(newPrice)
                     }
+                } finally {
+                    isBinding = false
                 }
             }
     }
