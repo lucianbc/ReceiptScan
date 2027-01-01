@@ -1,4 +1,4 @@
-package com.lucianbc.receiptscan.presentation.newui
+package com.lucianbc.receiptscan.presentation
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.lucianbc.receiptscan.ui.navigation.ReceiptScanApp
 
-class NewUiActivity : ComponentActivity() {
+class ComposeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
